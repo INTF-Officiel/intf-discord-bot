@@ -1,7 +1,8 @@
 import { operationsTick, handleVote } from "./operations.js";
 import { DurableObject } from "cloudflare:workers";
-import { Resvg, initWasm } from "@resvg/resvg-wasm";
-import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
+import { Resvg } from "@resvg/resvg-wasm";
+import { ensureWasm } from "./render-init.js";
+
 
 import welcomeBackground from "../welcome.png";
 import leaveBackground from "../leave.png";
@@ -13,7 +14,7 @@ const LEAVE_CHANNEL = "1545353206501212291";
 const AUTO_ROLE = "1338530901566427217";
 const API = "https://discord.com/api/v10";
 
-let wasmReady;
+
 
 function toBase64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -65,11 +66,7 @@ function getAvatarUrl(member) {
 // GENERATION DES IMAGES
 
 async function generateMemberImage(member, type = "welcome") {
-  if (!wasmReady) {
-    wasmReady = initWasm(resvgWasm);
-  }
-
-  await wasmReady;
+  await ensureWasm();
 
   const user = member.user;
 
