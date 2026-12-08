@@ -391,7 +391,13 @@ export class DiscordBot extends DurableObject {
 
   async handleMessage(payload) {
     const { op, t, s, d } = payload;
-
+if (t === "GUILD_MEMBER_REMOVE") {
+  console.log("DEPART DETECTE", {
+    guild: d.guild_id,
+    user: d.user?.id,
+    bot: d.user?.bot
+  });
+}
     if (s !== null && s !== undefined) {
       this.sequence = s;
     }
