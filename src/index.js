@@ -766,7 +766,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.5.5 actif. " +
+      "INTF — Bot Discord V1.5.6 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
