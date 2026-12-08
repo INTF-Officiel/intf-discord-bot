@@ -12,3 +12,6 @@ new_sqlite_classes = ["DiscordBot"]
 
 [triggers]
 crons = ["* * * * *"]
+[observability.logs]
+enabled = true
+invocation_logs = true
