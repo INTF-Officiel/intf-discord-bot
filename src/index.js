@@ -1,3 +1,4 @@
+import { trainingTick, handleTraining } from "./training.js";
 import { operationsTick, handleVote, invalidateRoster } from "./operations.js";
 import { DurableObject } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
@@ -255,6 +256,10 @@ export class DiscordBot extends DurableObject {
       try { await operationsTick(this.env, this.ctx.storage); }
       catch (error) { console.error("INTF opérations", error.message); }
       finally { this.operationsRunning = false; }
+    }
+    if (!this.trainingRunning) {
+      this.trainingRunning = true;
+      try { await trainingTick(this.env, this.ctx.storage); } catch (error) { console.error("INTF U0", error.message); } finally { this.trainingRunning = false; }
     }
     return { ready: this.ready };
   }
@@ -530,7 +535,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      await handleVote(this.env, this.ctx.storage, d);
+      if (!await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
@@ -766,7 +771,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.5.6 actif. " +
+      "INTF — Bot Discord V1.6 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
