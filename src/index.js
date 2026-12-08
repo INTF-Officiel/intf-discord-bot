@@ -1,4 +1,4 @@
-import { operationsTick } from "./operations.js";
+import { operationsTick, handleVote } from "./operations.js";
 import { DurableObject } from "cloudflare:workers";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
@@ -530,6 +530,10 @@ if (t === "GUILD_MEMBER_REMOVE") {
       await this.leaveMember(d);
     }
 
+    if (t === "INTERACTION_CREATE") {
+      await handleVote(this.env, this.ctx.storage, d);
+    }
+
     if (op === 0) {
       await this.saveSession();
     }
@@ -763,7 +767,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.3 phase 1 actif. " +
+      "INTF — Bot Discord V1.4 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
