@@ -3,10 +3,12 @@ import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
 
 import welcomeBackground from "../welcome.png";
+import leaveBackground from "../leave.png";
 import welcomeFont from "../BarlowCondensed-Bold.ttf";
 
 const GUILD_ID = "1338461153847672856";
 const WELCOME_CHANNEL = "1545353296355659807";
+const LEAVE_CHANNEL = "1545353206501212291";
 const AUTO_ROLE = "1338530901566427217";
 const API = "https://discord.com/api/v10";
 
@@ -34,7 +36,34 @@ function escapeXml(value) {
     .replace(/'/g, "&apos;");
 }
 
-async function generateWelcomeImage(member) {
+function getAvatarUrl(member) {
+  const user = member.user;
+
+  if (member.avatar) {
+    return (
+      `https://cdn.discordapp.com/guilds/${GUILD_ID}` +
+      `/users/${user.id}/avatars/${member.avatar}.png?size=256`
+    );
+  }
+
+  if (user.avatar) {
+    return (
+      `https://cdn.discordapp.com/avatars/` +
+      `${user.id}/${user.avatar}.png?size=256`
+    );
+  }
+
+  const index =
+    user.discriminator && user.discriminator !== "0"
+      ? Number(user.discriminator) % 5
+      : Number((BigInt(user.id) >> 22n) % 6n);
+
+  return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+// GENERATION DES IMAGES
+
+async function generateMemberImage(member, type = "welcome") {
   if (!wasmReady) {
     wasmReady = initWasm(resvgWasm);
   }
@@ -49,51 +78,71 @@ async function generateWelcomeImage(member) {
     user.username
   ).slice(0, 32).join("");
 
-  let avatarUrl;
+  const isLeave = type === "leave";
 
-  if (member.avatar) {
-    avatarUrl =
-      `https://cdn.discordapp.com/guilds/${GUILD_ID}` +
-      `/users/${user.id}/avatars/${member.avatar}.png?size=256`;
-  } else if (user.avatar) {
-    avatarUrl =
-      `https://cdn.discordapp.com/avatars/` +
-      `${user.id}/${user.avatar}.png?size=256`;
-  } else {
-    const index =
-      user.discriminator && user.discriminator !== "0"
-        ? Number(user.discriminator) % 5
-        : Number((BigInt(user.id) >> 22n) % 6n);
-
-    avatarUrl =
-      `https://cdn.discordapp.com/embed/avatars/${index}.png`;
-  }
-
-  const avatarResponse = await fetch(avatarUrl);
+  const avatarResponse = await fetch(
+    getAvatarUrl(member)
+  );
 
   if (!avatarResponse.ok) {
     throw new Error("Avatar Discord indisponible");
   }
 
-  const avatarBuffer = await avatarResponse.arrayBuffer();
+  const avatarBuffer =
+    await avatarResponse.arrayBuffer();
 
-  const background = toBase64(welcomeBackground);
+  const background = toBase64(
+    isLeave ? leaveBackground : welcomeBackground
+  );
+
   const avatar = toBase64(avatarBuffer);
 
+  // Coordonnees propres a chaque banniere
+
+  const layout = isLeave
+    ? {
+        width: 2016,
+        height: 766,
+        cx: 620,
+        cy: 487,
+        radius: 92,
+        textX: 1110,
+        textY: 462,
+        maxFont: 58,
+        textWidth: 580
+      }
+    : {
+        width: 2080,
+        height: 734,
+        cx: 706,
+        cy: 503,
+        radius: 73,
+        textX: 1160,
+        textY: 493,
+        maxFont: 64,
+        textWidth: 610
+      };
+
   const fontSize = Math.min(
-    64,
-    1050 / Math.max(Array.from(username).length, 1)
+    layout.maxFont,
+    (layout.textWidth * 1.65) /
+      Math.max(Array.from(username).length, 1)
   );
 
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
          xmlns:xlink="http://www.w3.org/1999/xlink"
-         width="2080" height="734"
-         viewBox="0 0 2080 734">
+         width="${layout.width}"
+         height="${layout.height}"
+         viewBox="0 0 ${layout.width} ${layout.height}">
 
       <defs>
         <clipPath id="avatarClip">
-          <circle cx="706" cy="503" r="73"/>
+          <circle
+            cx="${layout.cx}"
+            cy="${layout.cy}"
+            r="${layout.radius}"
+          />
         </clipPath>
 
         <linearGradient id="gold"
@@ -107,36 +156,45 @@ async function generateWelcomeImage(member) {
 
       <image
         x="0" y="0"
-        width="2080" height="734"
+        width="${layout.width}"
+        height="${layout.height}"
         preserveAspectRatio="none"
         xlink:href="data:image/png;base64,${background}"
       />
 
-      <rect
-        x="855" y="443"
-        width="610" height="69"
-        rx="5"
-        fill="#090909"
-      />
+      ${isLeave ? "" : `
+        <rect
+          x="855"
+          y="443"
+          width="610"
+          height="69"
+          rx="5"
+          fill="#090909"
+        />
+      `}
 
       <image
-        x="633" y="430"
-        width="146" height="146"
+        x="${layout.cx - layout.radius}"
+        y="${layout.cy - layout.radius}"
+        width="${layout.radius * 2}"
+        height="${layout.radius * 2}"
         preserveAspectRatio="xMidYMid slice"
         clip-path="url(#avatarClip)"
         xlink:href="data:image/png;base64,${avatar}"
       />
 
       <circle
-        cx="706" cy="503" r="76"
+        cx="${layout.cx}"
+        cy="${layout.cy}"
+        r="${layout.radius + 3}"
         fill="none"
         stroke="#E8B94F"
         stroke-width="5"
       />
 
       <text
-        x="1160"
-        y="493"
+        x="${layout.textX}"
+        y="${layout.textY}"
         text-anchor="middle"
         font-family="Barlow Condensed"
         font-weight="700"
@@ -161,8 +219,18 @@ async function generateWelcomeImage(member) {
     }
   });
 
-  return renderer.render().asPng();
+  let rendered;
+
+  try {
+    rendered = renderer.render();
+    return new Uint8Array(rendered.asPng());
+  } finally {
+    rendered?.free();
+    renderer.free();
+  }
 }
+
+// BOT DISCORD
 
 export class DiscordBot extends DurableObject {
   constructor(ctx, env) {
@@ -256,8 +324,9 @@ export class DiscordBot extends DurableObject {
         if ([4004, 4010, 4011, 4012, 4013, 4014]
           .includes(event.code)) {
           this.retryAt = Date.now() + 600000;
+
           console.error(
-            "Configuration Discord à vérifier",
+            "Configuration Discord a verifier",
             event.code
           );
         } else {
@@ -293,6 +362,7 @@ export class DiscordBot extends DurableObject {
 
   disconnect() {
     const ws = this.ws;
+
     this.cleanup();
     this.retryAt = Date.now() + 5000;
 
@@ -305,6 +375,7 @@ export class DiscordBot extends DurableObject {
     this.sessionId = null;
     this.resumeUrl = null;
     this.sequence = null;
+
     await this.ctx.storage.delete("session");
   }
 
@@ -326,6 +397,7 @@ export class DiscordBot extends DurableObject {
     }
 
     // HELLO
+
     if (op === 10) {
       clearInterval(this.heartbeat);
       this.ack = true;
@@ -337,6 +409,7 @@ export class DiscordBot extends DurableObject {
         }
 
         this.ack = false;
+
         this.send({
           op: 1,
           d: this.sequence
@@ -379,25 +452,33 @@ export class DiscordBot extends DurableObject {
     }
 
     // HEARTBEAT ACK
+
     if (op === 11) {
       this.ack = true;
       return;
     }
 
     if (op === 1) {
-      this.send({ op: 1, d: this.sequence });
+      this.send({
+        op: 1,
+        d: this.sequence
+      });
+
       return;
     }
 
     // RECONNEXION
+
     if (op === 7) {
       this.disconnect();
       return;
     }
 
     // SESSION INVALIDE
+
     if (op === 9) {
       if (!d) await this.resetSession();
+
       this.disconnect();
       return;
     }
@@ -412,8 +493,11 @@ export class DiscordBot extends DurableObject {
 
     if (t === "RESUMED") {
       this.ready = true;
+
       console.log("Session Discord reprise");
     }
+
+    // ARRIVEE D'UN MEMBRE
 
     if (
       t === "GUILD_MEMBER_ADD" &&
@@ -421,6 +505,16 @@ export class DiscordBot extends DurableObject {
       !d.user.bot
     ) {
       await this.welcomeMember(d);
+    }
+
+    // DEPART D'UN MEMBRE
+
+    if (
+      t === "GUILD_MEMBER_REMOVE" &&
+      d.guild_id === GUILD_ID &&
+      !d.user.bot
+    ) {
+      await this.leaveMember(d);
     }
 
     if (op === 0) {
@@ -445,20 +539,110 @@ export class DiscordBot extends DurableObject {
     }
   }
 
+  // ENVOI D'UN MESSAGE AVEC IMAGE
+
+  async sendMemberMessage(
+    channelId,
+    member,
+    message,
+    type
+  ) {
+    const filename =
+      type === "leave" ? "leave.png" : "welcome.png";
+
+    let imageSent = false;
+
+    try {
+      const png = await generateMemberImage(member, type);
+
+      message.embeds[0].image = {
+        url: `attachment://${filename}`
+      };
+
+      message.attachments = [{
+        id: 0,
+        filename
+      }];
+
+      const form = new FormData();
+
+      form.append(
+        "payload_json",
+        JSON.stringify(message)
+      );
+
+      form.append(
+        "files[0]",
+        new Blob([png], {
+          type: "image/png"
+        }),
+        filename
+      );
+
+      const response = await fetch(
+        `${API}/channels/${channelId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bot ${this.env.DISCORD_TOKEN}`
+          },
+          body: form
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Envoi image Discord : ${response.status}`
+        );
+      }
+
+      imageSent = true;
+
+      console.log(
+        `Image ${type} envoyée :`,
+        member.user.id
+      );
+
+    } catch (error) {
+      console.error(
+        `Erreur image ${type} :`,
+        error.message
+      );
+    }
+
+    // MESSAGE DE SECOURS
+
+    if (!imageSent) {
+      delete message.embeds[0].image;
+      delete message.attachments;
+
+      await this.discordRequest(
+        `/channels/${channelId}/messages`,
+        "POST",
+        message
+      );
+    }
+  }
+
+  // SYSTEME DE BIENVENUE
+
   async welcomeMember(member) {
     const userId = member.user.id;
 
-    // Attribution automatique du rôle
+    // Attribution automatique du role
+
     try {
       await this.discordRequest(
         `/guilds/${GUILD_ID}/members/${userId}/roles/${AUTO_ROLE}`,
         "PUT"
       );
     } catch (error) {
-      console.error("Attribution du rôle", error.message);
+      console.error(
+        "Attribution du rôle",
+        error.message
+      );
     }
 
-    // Préparation du message
     const message = {
       content: `Bienvenue <@${userId}> !`,
 
@@ -496,86 +680,78 @@ export class DiscordBot extends DurableObject {
       }]
     };
 
-    let imageSent = false;
+    await this.sendMemberMessage(
+      WELCOME_CHANNEL,
+      member,
+      message,
+      "welcome"
+    );
 
-    // Génération de l'image personnalisée
-    try {
-      const png = await generateWelcomeImage(member);
+    console.log(
+      "Nouveau membre accueilli :",
+      userId
+    );
+  }
 
-      message.embeds[0].image = {
-        url: "attachment://welcome.png"
-      };
+  // SYSTEME DE DEPART
 
-      message.attachments = [{
-        id: 0,
-        filename: "welcome.png"
-      }];
+  async leaveMember(member) {
+    const user = member.user;
 
-      const form = new FormData();
+    const username =
+      user.global_name ||
+      user.username;
 
-      form.append(
-        "payload_json",
-        JSON.stringify(message)
-      );
+    const message = {
+      allowed_mentions: {
+        parse: []
+      },
 
-      form.append(
-        "files[0]",
-        new Blob([png], { type: "image/png" }),
-        "welcome.png"
-      );
+      embeds: [{
+        title: "🚪 DÉPART DE L'INTF",
 
-      const response = await fetch(
-        `${API}/channels/${WELCOME_CHANNEL}/messages`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bot ${this.env.DISCORD_TOKEN}`
-          },
-          body: form
-        }
-      );
+        description:
+          "Un membre a quitté les rangs de " +
+          "l'International Task Force.\n\n" +
 
-      if (!response.ok) {
-        throw new Error(
-          `Envoi image Discord : ${response.status}`
-        );
-      }
+          "👤 **Membre :** " + username + "\n" +
+          "🆔 **Identifiant Discord :** " + user.id + "\n" +
+          "🔴 **Statut :** A quitté le serveur\n\n" +
 
-      imageSent = true;
+          "L'INTF te souhaite une bonne continuation " +
+          "dans tes prochaines aventures.\n\n" +
 
-      console.log(
-        "Image de bienvenue envoyée :",
-        userId
-      );
+          "**Bonne continuation, opérateur.**",
 
-    } catch (error) {
-      console.error(
-        "Erreur image de bienvenue :",
-        error.message
-      );
-    }
+        color: 0xB71C1C,
 
-    // Message classique en cas d'erreur graphique
-    if (!imageSent) {
-      delete message.embeds[0].image;
-      delete message.attachments;
+        footer: {
+          text: "INTF — Service des ressources humaines"
+        },
 
-      await this.discordRequest(
-        `/channels/${WELCOME_CHANNEL}/messages`,
-        "POST",
-        message
-      );
-    }
+        timestamp: new Date().toISOString()
+      }]
+    };
 
-    console.log("Nouveau membre accueilli :", userId);
+    await this.sendMemberMessage(
+      LEAVE_CHANNEL,
+      member,
+      message,
+      "leave"
+    );
+
+    console.log(
+      "Départ d'un membre enregistré :",
+      user.id
+    );
   }
 }
 
 export default {
   async fetch() {
     return new Response(
-      "INTF — Service Discord actif. " +
-      "Consulter les logs pour vérifier la connexion.",
+      "INTF — Bot Discord V1.2 actif. " +
+      "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
           "Content-Type": "text/plain; charset=utf-8"
