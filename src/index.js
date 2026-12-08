@@ -51,15 +51,20 @@ export class DiscordBot extends DurableObject {
         this.sequence = session.seq;
       }
 
-      const gateway =
-        this.resumeUrl || "wss://gateway.discord.gg";
+const gateway = new URL(
+  this.resumeUrl || "https://gateway.discord.gg"
+);
 
-      const response = await fetch(
-        gateway + "/?v=10&encoding=json",
-        {
-          headers: { Upgrade: "websocket" }
-        }
-      );
+gateway.protocol = "https:";
+gateway.searchParams.set("v", "10");
+gateway.searchParams.set("encoding", "json");
+
+const response = await fetch(
+  gateway.toString(),
+  {
+    headers: { Upgrade: "websocket" }
+  }
+);
 
       const ws = response.webSocket;
 
