@@ -1,4 +1,4 @@
-import { operationsTick, handleVote } from "./operations.js";
+import { operationsTick, handleVote, invalidateRoster } from "./operations.js";
 import { DurableObject } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
@@ -507,6 +507,8 @@ if (t === "GUILD_MEMBER_REMOVE") {
       console.log("Session Discord reprise");
     }
 
+    if (["GUILD_MEMBER_ADD", "GUILD_MEMBER_REMOVE", "GUILD_MEMBER_UPDATE"].includes(t) && d.guild_id === GUILD_ID) invalidateRoster();
+
     // ARRIVEE D'UN MEMBRE
 
     if (
@@ -764,7 +766,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.4 actif. " +
+      "INTF — Bot Discord V1.5.2 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
