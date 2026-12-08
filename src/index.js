@@ -1,3 +1,4 @@
+import { operationsTick } from "./operations.js";
 import { DurableObject } from "cloudflare:workers";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
@@ -252,6 +253,12 @@ export class DiscordBot extends DurableObject {
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
+    if (!this.operationsRunning) {
+      this.operationsRunning = true;
+      try { await operationsTick(this.env, this.ctx.storage); }
+      catch (error) { console.error("INTF opérations", error.message); }
+      finally { this.operationsRunning = false; }
+    }
     return { ready: this.ready };
   }
 
@@ -756,7 +763,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.2 actif. " +
+      "INTF — Bot Discord V1.3 phase 1 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
