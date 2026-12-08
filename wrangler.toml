@@ -1,0 +1,14 @@
+name = "intf-discord-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+
+[[durable_objects.bindings]]
+name = "DISCORD_BOT"
+class_name = "DiscordBot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DiscordBot"]
+
+[triggers]
+crons = ["* * * * *"]
