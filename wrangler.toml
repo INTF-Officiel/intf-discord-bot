@@ -15,3 +15,7 @@ crons = ["* * * * *"]
 [observability.logs]
 enabled = true
 invocation_logs = true
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.ttf"]
+fallthrough = true
