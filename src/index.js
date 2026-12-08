@@ -661,7 +661,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
         title: "🎖️ BIENVENUE AU SEIN DE L'INTF",
 
         description:
-          "L'Internationnal Nations Task Forces (INTF) est heureuse de " +
+          "L'International Nations Task Force (INTF) est heureuse de " +
           "t'accueillir au sein de sa communauté " +
           "Arma Reforger.\n\n" +
 
@@ -717,8 +717,8 @@ if (t === "GUILD_MEMBER_REMOVE") {
         title: "🚪 DÉPART DE L'INTF",
 
         description:
-          "Un membre a quitté les rangs de " +
-          "l'Internationnal Nations Task Forces (INTF).\n\n" +
+         "Un membre a quitté les rangs de " +
+"l'International Nations Task Force (INTF).\n\n" +
 
           "👤 **Membre :** " + username + "\n" +
           "🆔 **Identifiant Discord :** " + user.id + "\n" +
