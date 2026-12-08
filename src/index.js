@@ -718,7 +718,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 
         description:
           "Un membre a quitté les rangs de " +
-          ""l'Internationnal Nations Task Forces (INTF).\n\n" +" +
+          "l'Internationnal Nations Task Forces (INTF).\n\n" +
 
           "👤 **Membre :** " + username + "\n" +
           "🆔 **Identifiant Discord :** " + user.id + "\n" +
