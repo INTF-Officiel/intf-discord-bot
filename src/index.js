@@ -661,7 +661,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
         title: "🎖️ BIENVENUE AU SEIN DE L'INTF",
 
         description:
-          "L'Internationnal Nations Task Forces (INTF) est heureuse de " +" +
+          "L'Internationnal Nations Task Forces (INTF) est heureuse de " +
           "t'accueillir au sein de sa communauté " +
           "Arma Reforger.\n\n" +
 
