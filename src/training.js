@@ -134,6 +134,19 @@ export async function managementDossier(e,st,actor,input){
 export async function managementAdmin(e,st,actor,input){
  const member=await api(e,`/guilds/${G}/members/${actor}`),roles=member.roles||[];if(!staff.some(r=>roles.includes(r)))return {error:'Accès refusé',status:403};
  return lock(async()=>{try{const {action,id}=input||{};const lead=leaders.some(r=>roles.includes(r));
+ if(action==='refreshReport'){
+ const n=input.n;if(!/^\d{17,20}$/.test(id||'')||!Number.isInteger(n)||n<0||n>5)throw Error('Bloc invalide');
+ const d=await st.get(key(id)),b=d?.webBlocks?.[n];if(!b?.report||b.pending)throw Error('Rapport publié introuvable ou incomplet');
+ const ch=await api(e,`/channels/${d.thread}`);if(ch.parent_id!==F||ch.archived)throw Error('Post invalide ou archivé');
+ const path=`/channels/${d.thread}/messages/${b.report}`,msg=await api(e,path);
+ const self=await api(e,'/users/@me');if(msg.author?.id!==self.id)throw Error('Rapport non publié par le bot');
+ if(msg.flags&32768)return {ok:true,warning:'Ce rapport utilise déjà le format militaire.'};
+ const title=msg.embeds?.[0]?.title||'';if(!title.includes(modules[n][0])||!title.includes('U0')||!String(msg.content||'').includes(`<@${id}>`))throw Error('Rapport historique non reconnu : aucune modification');
+ const text=content=>({type:10,content});const parts=[text('## RAPPORT D’ÉVALUATION MILITAIRE\n**INTERNATIONAL NATIONS TASK FORCE • UNITÉ ZÉRO**\n-# Classification RP : RESTREINT'),{type:14,divider:true,spacing:1},text(`**Personnel :** <@${id}>\n**Date :** <t:${Math.floor(Date.parse(msg.timestamp)/1000)}:D>\n## ${title}`)];
+ for(const [j,embed] of msg.embeds.entries()){if(j>0)parts.push({type:14,divider:true,spacing:1});if(embed.description)parts.push(text(embed.description));for(const f of embed.fields||[])parts.push(text(`**${f.name}**\n${f.value}`));}
+ if(parts.reduce((a,x)=>a+(x.content||'').length,0)>4000||parts.length>35||parts.some(x=>(x.content||'').length>4000))throw Error('Rapport trop long : aucune modification');
+ await api(e,path,'PATCH',{flags:32768,content:null,embeds:[],components:[{type:17,accent_color:0xc6a04b,components:parts}],allowed_mentions:{parse:[],users:[],roles:[]}});return {ok:true,warning:'Rapport actualisé sans notification.'};
+ }
  if(['archive','restore','decision','import'].includes(action)){
  if(!lead)throw Error('Réservé au commandement');if(!/^\d{17,20}$/.test(id||''))throw Error('Identifiant invalide');let d=await st.get(key(id));
  if(action==='import'){if(d)throw Error('Dossier déjà existant');const ch=await api(e,`/channels/${input.thread}`);if(ch.parent_id!==F)throw Error('Post invalide');for(const x of (await st.list({prefix:'u16:'})).values())if(x.thread===ch.id)throw Error('Post déjà lié');const name=clean(input.name);if(!name)throw Error('Nom requis');d={id,name,thread:ch.id,date:input.date||new Date().toISOString().slice(0,10),ratings:{},status:'Opérateur Unité Zéro',archived:true};await api(e,`/channels/${ch.id}`,'PATCH',{archived:false,locked:false});const msg=await api(e,`/channels/${ch.id}/messages`,'POST',panel(d));d.message=msg.id;}
