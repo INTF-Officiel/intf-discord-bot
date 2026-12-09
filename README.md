@@ -1,206 +1,225 @@
-# 🎖️ INTF — Discord Bot
+# 🎖️ INTF — Discord Bot & Management
 
-Bot Discord officiel de l'**International Nations Task Force (INTF)** — Communauté Arma Reforger Semi-Milsim / Semi-RP.
+Bot Discord officiel de l'**International Nations Task Force (INTF)** — communauté Arma Reforger Semi-Milsim / Semi-RP.
 
-L'objectif du bot INTF est de centraliser l'ensemble des fonctionnalités nécessaires à la gestion de la communauté dans un seul bot autonome, personnalisé et immersif.
+**Version V1.12.3 — Management & Military Records**
 
-## 🚀 V1.6.2 — Training & Evaluation System
+L'objectif du projet est de centraliser la gestion de la communauté dans une infrastructure autonome, personnalisée et immersive.
 
-### 👥 Ressources humaines
+- 🌐 [Site officiel INTF](https://www.intf-rp-officiel.com/)
+- 🛡️ [INTF Management — Portail du personnel](https://intf-management.kelvyndlg.workers.dev/)
 
-- Accueil automatique des nouveaux membres.
-- Attribution automatique du rôle de recrutement.
-- Images personnalisées avec avatar et pseudonyme.
+## 🚀 Organisation du système
+
+| Discord | INTF Management |
+|---|---|
+| Accueil et départs | Gestion des dossiers U0 |
+| Briefings et votes opérationnels | Évaluations et observations |
+| Annonces et rappels | Programmation des formations |
+| Inscriptions aux entraînements | Validation des présences |
+| Rapports militaires | Historique, archives et décisions |
+
+Les deux services partagent les mêmes données persistantes. Discord reste le canal de communication ; le portail web centralise la gestion.
+
+## 👥 Ressources humaines
+
+- Accueil automatique des nouveaux membres et attribution du rôle de recrutement.
+- Visuels personnalisés avec avatar et pseudonyme.
 - Notification automatique des départs.
-- Identité visuelle militaire INTF.
+- Identité graphique militaire INTF.
 
-### ⚔️ Gestion opérationnelle
+## ⚔️ Gestion opérationnelle
 
-- Publication automatique du planning hebdomadaire.
-- Gestion des opérations majeures LORE et secondaires.
-- Inscriptions interactives : Disponible, Absent et Incertain.
-- Salle de briefing militaire immersive avec écran géant dynamique.
-- Adaptation automatique du visuel selon les effectifs.
-- Répartition du personnel : GM, ALPHA, BRAVO et U0.
-- Gestion de la double appartenance des Game Masters.
-- Actualisation des inscriptions après chaque vote.
-- Affichage nominatif des absents et des incertains.
-- Confirmation ou annulation automatique selon la disponibilité des GM.
-- Notifications et rappels automatiques.
+- Publication du planning hebdomadaire le lundi à 08h00 (heure de Paris).
+- Opérations majeures LORE le mercredi et opérations secondaires selon le planning.
+- Inscriptions interactives : Disponible, Absent, Incertain.
+- Salle de briefing immersive avec écran géant dynamique.
+- Répartition GM, ALPHA, BRAVO et U0 ; prise en compte de la double appartenance des GM sans double comptage du total.
+- Actualisation des effectifs après chaque vote et affichage nominatif des absents et incertains.
+- Confirmation ou annulation selon la disponibilité des GM.
 - Statistiques mensuelles des disponibilités.
 
-### 🛡️ Centre d'instruction — UNITÉ ZÉRO
+### Cycle opérationnel
 
-- Bureau interactif des instructeurs.
-- Tableau de bord des candidats.
-- Compteurs des dossiers, passages aux épreuves et cursus validés.
-- Création des dossiers individuels des candidats.
-- Rattachement des dossiers existants dans le forum U0.
-- Protection contre les doublons de dossiers.
-- Fiches individuelles avec avatar et identité RP.
-- Barres de progression par module.
-- Gestion interactive des évaluations.
-- Système de notation A / O / E / NE.
-- Enregistrement des observations des instructeurs.
-- Historique individuel des évaluations.
-- Gestion du passage aux épreuves finales.
-- Synthèse générale du candidat.
-- Validation finale réservée au Commandant ALPHA ou au Master Chief BRAVO.
-
-### 📅 Gestion des entraînements — Nouveau V1.6.2
-
-- Programmation des entraînements depuis le bureau des instructeurs.
-- Organisation des formations individuelles et collectives.
-- Sélection des candidats concernés.
-- Définition du module, de la date, de l'heure et de la durée.
-- Description du programme et des objectifs pédagogiques.
-- Identification de l'instructeur responsable.
-- Publication automatique dans le salon Formation U0.
-- Visuel militaire officiel des entraînements.
-- Notification automatique du rôle @U0 pour les formations collectives.
-- Notification individuelle des candidats concernés.
-- Inscriptions interactives directement dans Discord.
-- Actualisation des listes de participants après chaque vote.
-- Rappels automatiques H-24 et H-30.
-- Modification et annulation des entraînements.
-- Validation des présences réelles par les instructeurs.
-- Accès aux dossiers individuels pour les évaluations.
-- Fonctionnement indépendant des événements natifs Discord.
-
-### 📚 Programme d'instruction U0
-
-| Module | Intitulé |
+| Heure (Paris) | Action |
 |---|---|
-| 01 | Socle opérationnel |
-| 02 | CQB |
-| 03 | Compétences |
-| 04 | Opération Zéro |
-| 05 | SERE Zéro |
-| 06 | Test d'autonomie |
+| 12h00 | Rappel des disponibilités au personnel INTF, même en cas d'indisponibilité |
+| 17h00 | Rappel aux Game Masters |
+| 18h00 | Confirmation ou annulation selon les règles de disponibilité GM |
+| 20h30 | Rappel aux inscrits pour les opérations maintenues |
+| 21h00 | Début prévu et clôture des inscriptions |
 
-Une synthèse finale permet d'évaluer le profil général du candidat, ses points forts, ses axes de progression et son aptitude à terminer le cursus.
+## 🖥️ INTF Management
+
+- Authentification Discord OAuth2 et contrôle des rôles.
+- Tableau de bord militaire noir et or.
+- Espace instructeurs, commandement et consultation individuelle U0.
+- Interface responsive pour téléphone et tablette, avec conservation du design ordinateur sur grand écran.
+- Navigation mobile rétractable et commandes adaptées au tactile.
+- Historique nominatif utilisant les surnoms du serveur Discord, avec identifiant de secours si le nom est indisponible.
+- Mise en cache des noms et conservation des identifiants pour la traçabilité.
+
+## 🛡️ Centre d'instruction — UNITÉ ZÉRO
+
+- Création et rattachement des dossiers individuels au forum U0, avec protection contre les doublons.
+- Suivi de l'identité RP, du statut et de la progression par bloc.
+- Évaluations A / O / E / NE et observations des instructeurs.
+- Historique individuel et synthèse finale.
+- Clôture des blocs et rapports militaires d'évaluation générés sur Discord.
+- Décisions finales réservées au Commandant ALPHA ou au Master Chief BRAVO.
+- Archivage et restauration des dossiers par le commandement.
+- Gestion exclusivement depuis INTF Management ; le bureau Discord redirige vers le portail.
+- Suppression des publications automatiques de progression sur Discord. Nettoyage prudent des anciennes fiches identifiées, sans suppression des rapports ni des messages historiques ; les fils archivés ou verrouillés sont préservés.
+
+### 📚 Programme d'instruction
+
+| Bloc | Intitulé | Compétences |
+|---|---|---:|
+| 01 | Socle opérationnel | 5 |
+| 02 | CQB | 10 |
+| 03 | Compétences | 8 |
+| 04 | Opération Zéro | 18 |
+| 05 | SERE Zéro | 8 |
+| 06 | Test d'autonomie | 12 |
+| 07 | Synthèse finale | 7 |
+| | **Total** | **68** |
 
 ### 📊 Système d'évaluation
 
-| Niveau | Signification |
-|---|---|
-| 🟢 A | Autonome |
-| 🔵 O | Opérationnel |
-| 🟠 E | En apprentissage |
-| ⚪ NE | Non évalué |
+| Niveau | Signification | Valeur |
+|---|---|---:|
+| 🟢 A | Autonome | 100 |
+| 🔵 O | Opérationnel | 75 |
+| 🟠 E | En apprentissage | 50 |
+| ⚪ NE | Non évalué | Exclu du score |
 
-Les pourcentages affichés représentent la progression des évaluations et non un taux de réussite.
+- **Progression** : proportion des compétences évaluées sur le total.
+- **Score** : moyenne des valeurs des compétences évaluées.
+- Seuil d'acquisition d'un bloc : 75/100, avec toutes ses compétences évaluées avant clôture.
+- Rapports graphiques militaires avec score, résultats détaillés et observations.
 
-### 🔐 Hiérarchie et autorisations
+### 🗃️ Importation des anciens dossiers U0
 
-| Fonctionnalité | U0 | ALPHA / BRAVO | Commandant / Master Chief |
+- Import réservé au commandement à partir de l'identifiant Discord du membre et du post du forum.
+- Analyse des données historiques et aperçu avant confirmation.
+- Conservation des résultats historiques distinctement des scores recalculés.
+- Import dans les archives, y compris pour les anciens membres U0 ayant changé de rôle.
+- Conservation des messages d'origine et des liens vers les pièces jointes ; les informations uniquement présentes dans les images nécessitent une vérification manuelle.
+
+## 📅 Gestion des entraînements
+
+- Programmation individuelle ou collective depuis INTF Management.
+- Sélection des candidats, module, date, heure, durée et objectifs pédagogiques.
+- Identification de l'instructeur responsable.
+- Publication automatique dans le salon Formation U0 avec visuel militaire.
+- Notification du rôle @U0 ou des candidats concernés.
+- Votes interactifs sur Discord et actualisation des participants.
+- Rappels H-24 et H-30 minutes.
+- Modification, annulation et validation des présences réelles depuis le portail.
+- Fonctionnement indépendant des événements natifs Discord.
+
+## 🔐 Hiérarchie et autorisations
+
+| Fonctionnalité | U0 | ALPHA / BRAVO | Commandement |
 |---|:---:|:---:|:---:|
-| Inscription aux entraînements | ✅ | — | — |
+| Consultation de son propre dossier | ✅ | — | — |
+| Inscription aux entraînements U0 | ✅ | — | — |
 | Gestion des dossiers | ❌ | ✅ | ✅ |
-| Évaluation des candidats | ❌ | ✅ | ✅ |
-| Ajout d'observations | ❌ | ✅ | ✅ |
-| Programmation des formations | ❌ | ✅ | ✅ |
-| Validation des présences | ❌ | ✅ | ✅ |
-| Autorisation aux épreuves | ❌ | ❌ | ✅ |
-| Validation finale du cursus | ❌ | ❌ | ✅ |
+| Évaluations et observations | ❌ | ✅ | ✅ |
+| Programmation et présences | ❌ | ✅ | ✅ |
+| Décisions finales du cursus | ❌ | ❌ | ✅ |
+| Import historique et archivage | ❌ | ❌ | ✅ |
 
-Les autorisations sont contrôlées selon les rôles Discord attribués au personnel.
+Le commandement correspond au Commandant ALPHA et au Master Chief BRAVO. Les autorisations sont vérifiées selon les rôles Discord, côté serveur.
 
-### ⚙️ Infrastructure technique
+## ⚙️ Infrastructure technique
 
-- Hébergement Cloudflare Workers.
-- Fonctionnement autonome sans ordinateur dédié.
-- Stockage persistant via Durable Objects.
-- Déploiement automatique depuis GitHub.
-- Connexion en temps réel à Discord Gateway.
-- Génération dynamique des images avec Resvg WASM.
-- Gestion des limitations de l'API Discord.
-- Optimisation des requêtes et mise en cache.
-- Architecture modulaire.
-- Reconnexion automatique du bot.
-- Exécution des tâches planifiées via Cron.
-- Conservation des données entre les déploiements.
+- Deux Cloudflare Workers : `intf-discord-bot` et `intf-management`.
+- Liaison interne Service Binding `INTF_BOT` vers l'API du bot.
+- Stockage persistant via Durable Objects, sans duplication de la base de données.
+- Connexion Discord Gateway, reconnexion automatique, tâches Cron et alarmes.
+- Génération graphique dynamique via Resvg WASM.
+- Gestion des limitations API Discord et mise en cache.
+- Déploiement automatique du bot depuis GitHub ; déploiement du portail via Cloudflare.
+- Aucun ordinateur dédié nécessaire.
 
-### 📂 Architecture du projet
+## 📂 Architecture du projet
 
 | Fichier | Fonction |
 |---|---|
-| `src/index.js` | Gestion principale du bot et ressources humaines |
-| `src/operations.js` | Gestion des opérations et inscriptions |
-| `src/training.js` | Instruction, entraînements et évaluations U0 |
-| `src/render-init.js` | Initialisation du moteur graphique |
-| `welcome.png` | Visuel d'accueil |
-| `leave.png` | Visuel de départ |
-| `briefing.png` | Salle de briefing opérationnel |
-| `training.png` | Visuel officiel des entraînements U0 |
+| `src/index.js` | Bot principal, RH et liaison API Management |
+| `src/operations.js` | Opérations, votes et rappels |
+| `src/training.js` | Instruction, entraînements, évaluations et archives |
+| `src/render-init.js` | Initialisation graphique |
+| `welcome.png` / `leave.png` | Visuels RH |
+| `briefing.png` | Salle de briefing |
+| `training.png` | Visuel des entraînements |
+| `intf-logo.png` | Logo officiel |
 | `BarlowCondensed-Bold.ttf` | Police graphique |
-| `wrangler.toml` | Configuration Cloudflare |
-| `package.json` | Dépendances du projet |
-| `README.md` | Documentation du projet |
+| `wrangler.toml` | Configuration du bot Cloudflare |
+| `package.json` | Dépendances |
+| `README.md` | Documentation |
+| `worker.js` (Worker séparé) | Portail INTF Management et authentification |
 
-### 🔒 Sécurité
+## 🔒 Sécurité
 
-- Stockage sécurisé du token Discord dans Cloudflare Secrets.
-- Aucun token Discord enregistré dans le code source.
-- Contrôle des autorisations selon les rôles Discord.
-- Restriction des fonctions administratives.
-- Protection contre les doublons.
-- Conservation des données lors des mises à jour.
-- Séparation des fonctionnalités opérationnelles et administratives.
+- Token Discord et secret OAuth2 stockés dans Cloudflare Secrets, jamais dans le dépôt public.
+- Authentification OAuth2, cookies de session sécurisés et contrôle des origines des requêtes d'écriture.
+- Vérification des rôles et restriction des actions administratives.
+- Conservation des données lors des déploiements et protection contre les doublons.
+- Ne jamais publier les secrets ni les données individuelles des candidats dans le dépôt GitHub.
 
-### 📜 Historique des versions
+## 📜 Historique des versions
 
-| Version | Mise à jour principale |
+| Version | Évolution principale |
 |---|---|
-| V1.0 | Création du bot Discord INTF |
-| V1.1 | Accueil personnalisé et attribution automatique des rôles |
-| V1.2 | Gestion automatique des départs |
-| V1.3 | Planning et gestion opérationnelle |
-| V1.4 | Inscriptions interactives et répartition des unités |
-| V1.5 | Briefing militaire dynamique |
-| V1.5.7 | Salle de briefing immersive |
-| V1.6 | Centre d'instruction et évaluations U0 |
-| V1.6.1 | Refonte des dossiers et du bureau des instructeurs |
-| V1.6.2 | Programmation et gestion interactive des entraînements |
+| V1.0 | Création du bot |
+| V1.1 | Accueil et attribution automatique des rôles |
+| V1.2 | Gestion des départs |
+| V1.3 | Planning opérationnel |
+| V1.4 | Votes interactifs et répartition des unités |
+| V1.5 à V1.5.7 | Briefing militaire dynamique et immersif |
+| V1.6 à V1.6.1 | Centre d'instruction et dossiers U0 |
+| V1.6.2 | Gestion des entraînements |
+| V1.7 à V1.8.1 | Portail Management, authentification et consultation |
+| V1.9 à V1.9.1 | Évaluations depuis le portail et rapports Discord |
+| V1.10 à V1.10.1 | Évolutions de la gestion web |
+| V1.11 à V1.11.3 | Centralisation web, rapports militaires et ajustements des rappels |
+| V1.12 | Importation des anciens dossiers U0 |
+| V1.12.1 | Arrêt des fiches de progression Discord et nettoyage ciblé |
+| V1.12.2 | Adaptation mobile du portail |
+| V1.12.3 | Pseudos Discord dans l'historique des évaluations |
 
-### 🔮 Développements futurs
-
-- Tableau de bord militaire immersif des candidats U0.
-- Gestion des écoles de spécialisation ALPHA et BRAVO.
-- Candidatures aux formations par fils de discussion.
-- Génération automatique des diplômes.
-- Gestion des qualifications militaires.
-- Gestion des promotions et des carrières.
-- Gestion des dossiers militaires.
-- Système de tickets.
-- Modération et sanctions.
-- Statistiques avancées du personnel.
-- Synchronisation avec le site officiel INTF.
-- Centralisation progressive des fonctionnalités des bots externes.
-
-### 📌 Version actuelle
-
-**V1.6.2 — Training & Evaluation System**
+## 📌 État de la version V1.12.3
 
 | Système | Statut |
 |---|---|
 | Ressources humaines | 🟢 Opérationnel |
-| Inscriptions aux opérations | 🟢 Opérationnel |
-| Briefing militaire immersif | 🟢 Opérationnel |
-| Notifications opérationnelles | 🟠 Surveillance en cours |
-| Bureau des instructeurs U0 | 🟠 En cours de validation |
-| Dossiers et évaluations U0 | 🟠 En cours de validation |
-| Programmation des entraînements | 🟠 En cours de déploiement |
-| Inscriptions aux entraînements | 🟠 En cours de validation |
-| Notifications des formations U0 | 🟠 En cours de validation |
+| Votes et briefings opérationnels | 🟢 Opérationnel |
+| Rappels opérationnels | 🟠 Surveillance |
+| Portail et évaluations U0 | 🟢 Fonctionnement testé |
+| Entraînements et rapports militaires | 🟠 Validation continue |
+| Import historique | 🟠 Validation continue |
+| Nettoyage des fiches Discord | 🟠 À vérifier après déploiement |
+| Interface mobile | 🟠 Tests Android/iPhone à réaliser |
+| Historique nominatif | 🟠 À vérifier après déploiement |
+| Connexion de certains membres | 🟠 Diagnostic en cours |
 | Écoles de spécialisation | 🔵 Développement futur |
+
+## 🔮 Développements futurs
+
+- Écoles de spécialisation ALPHA et BRAVO et candidatures aux formations.
+- Génération automatique des diplômes et gestion des qualifications.
+- Gestion des promotions, carrières et dossiers militaires des unités.
+- Tickets, modération et sanctions.
+- Statistiques avancées du personnel.
+- Synchronisation avec le site officiel INTF.
+- Centralisation progressive des fonctionnalités des bots externes.
 
 ---
 
-**Un seul bot. Une seule infrastructure. Une seule identité.**
+**Un seul bot. Une infrastructure unifiée. Une seule identité.**
 
-🌐 **Site officiel :** https://www.intf-rp-officiel.com/
-
-**Développé exclusivement pour l'International Nations Task Force.**
+Développé exclusivement pour l'International Nations Task Force.
 
 © 2026 International Nations Task Force — Tous droits réservés.
