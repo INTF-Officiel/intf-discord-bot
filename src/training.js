@@ -173,7 +173,17 @@ async function scanOld(e,st,id,thread){
 
 export async function managementAdmin(e,st,actor,input){
  const member=await api(e,`/guilds/${G}/members/${actor}`),roles=member.roles||[];if(!staff.some(r=>roles.includes(r)))return {error:'Accès refusé',status:403};
- return lock(async()=>{try{const {action,id}=input||{};const lead=leaders.some(r=>roles.includes(r));
+ return lock(async()=>{
+  try{
+    const {action,id}=input||{};
+
+    console.log("INTF V1.12 DEBUG", {
+      action: action,
+      type: typeof action,
+      importDetected: ["importScan", "importCommit"].includes(action)
+    });
+
+    const lead=leaders.some(r=>roles.includes(r));
  if(['importScan','importCommit'].includes(action)){if(!lead)return {error:'Réservé au commandement',status:403};const preview=await scanOld(e,st,id,input.thread);if(action==='importScan')return {ok:true,preview};if(!preview.validated)throw Error('Validation historique non reconnue');if(!/^\d{4}-\d{2}-\d{2}$/.test(input.date||preview.date)||!clean(input.name||preview.name))throw Error('Nom ou date invalide');const d={id,thread:preview.thread,name:clean(input.name||preview.name),date:input.date||preview.date,ratings:preview.ratings,webBlocks:preview.webBlocks,archived:true,status:'Opérateur Unité Zéro',legacy:preview,history:[{at:Date.now(),actor,log:'Import historique Discord'}]};await st.put(key(id),d);await st.put('u111-layout:'+id,true);return {ok:true};}
  if(action==='import')throw Error('Utilisez le nouvel import avec aperçu');
  if(action==='refreshReport'){
