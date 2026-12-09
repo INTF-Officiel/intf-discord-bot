@@ -110,3 +110,23 @@ export async function managementEvaluate(e,st,actor,input){
  return {ok:true,score,warning};
  });
 }
+
+// V1.10 — dossier creation and management via authenticated RPC.
+export async function managementDossier(e,st,actor,input){
+ const m=await api(e,`/guilds/${G}/members/${actor}`),roles=m.roles||[];
+ if(!staff.some(r=>roles.includes(r)))return {error:'Accès refusé',status:403};
+ const {action,id,name,thread,date,observation}=input||{};
+ if(typeof id!=='string'||!/^\d{17,20}$/.test(id))return {error:'Identifiant Discord invalide',status:400};
+ if(!['create','link','edit'].includes(action))return {error:'Action invalide',status:400};
+ if(typeof name!=='string'||!clean(name).trim()||name.length>100||typeof observation!=='string'||observation.length>1000||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!Number.isFinite(Date.parse(date)))return {error:'Informations invalides',status:400};
+ if(action==='link'&&(typeof thread!=='string'||!/^\d{17,20}$/.test(thread)))return {error:'Identifiant du post invalide',status:400};
+ return lock(async()=>{
+ let d=await st.get(key(id));
+ if(action==='edit'){if(!d||d.status==='Opérateur Unité Zéro')return {error:'Dossier indisponible',status:409};}
+ else {if(d)return {error:'Dossier déjà existant',status:409};d=await attach(e,st,id,action==='link'?thread:null,name);}
+ d.name=clean(name);d.date=date;d.history=[...(d.history||[]),{at:Date.now(),actor,log:(action==='edit'?'Informations modifiées':'Dossier enregistré')+(observation?' — '+observation:'')}].slice(-100);
+ await st.put(key(id),d);
+ let warning='';try{await refresh(e,d);if(action==='edit')await api(e,`/channels/${d.thread}`,'PATCH',{name:d.name});if(action==='create')await api(e,`/channels/${d.thread}/messages`,'POST',{content:`<@${id}> — Votre dossier de formation U0 est ouvert.`,allowed_mentions:{parse:[],users:[id]}});}catch(err){console.error('INTF dossier sync',err.message);warning='Dossier enregistré, actualisation Discord à vérifier.';}
+ return {ok:true,id,thread:d.thread,warning};
+ });
+}
