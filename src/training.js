@@ -84,12 +84,28 @@ await reply(i,5,{flags:64});try{let result='Enregistré.';await lock(async()=>{c
 }catch(err){await ephemeral(i,err.message);return true;}}
 
 // V1.8 — read-only management API, independent role verification.
+const historyNames=new Map();
+async function resolveHistoryNames(e,people,member){
+ const ids=[...new Set(people.flatMap(d=>d.history.map(h=>h.actor)).filter(id=>typeof id==='string'&&/^\d{17,20}$/.test(id)))];
+ const now=Date.now();for(const [id,v] of historyNames)if(v.until<=now)historyNames.delete(id);
+ if(member.user?.id)historyNames.set(member.user.id,{name:member.nick||member.user.global_name||member.user.username,until:now+300000});
+ let budget=15;
+ for(const id of ids){if(historyNames.has(id))continue;if(budget--<=0)break;
+  try{const r=await fetch(API+`/guilds/${G}/members/${id}`,{headers:{Authorization:`Bot ${e.DISCORD_TOKEN}`},signal:AbortSignal.timeout(2000)});
+   if(r.status===429)break;
+   if(r.status===404){historyNames.set(id,{name:null,until:now+60000});continue;}
+   if(!r.ok)continue;const m=await r.json();historyNames.set(id,{name:m.nick||m.user?.global_name||m.user?.username||null,until:now+300000});
+  }catch{break;}
+ }
+ for(const d of people)d.history=d.history.map(h=>({...h,actorName:historyNames.get(h.actor)?.name||null}));
+}
 export async function managementSnapshot(e,st,userId){
  const m=await api(e,`/guilds/${G}/members/${userId}`);
  const roles=m.roles||[], level=leaders.some(r=>roles.includes(r))?'leader':staff.some(r=>roles.includes(r))?'staff':roles.includes(U)?'u0':null;
  if(!level)return {denied:true};
  const ds=level==='u0'?[await st.get(key(userId))].filter(Boolean):[...(await st.list({prefix:'u16:'})).values()];
  const people=ds.map(d=>({id:d.id,name:d.name,date:d.date,status:d.status,thread:d.thread,ratings:d.ratings||{},history:d.history||[],webBlocks:d.webBlocks||{},archived:!!d.archived,legacy:d.legacy||null,progress:progress(counts(d))}));
+ await resolveHistoryNames(e,people,m);
  const sessions=level==='u0'?[]:[...(await st.list({prefix:'u162session:'})).values()].map(s=>({id:s.id,name:s.name,at:s.at,duration:s.duration,text:s.text,cancelled:!!s.cancelled,present:s.present||null,votes:s.votes||{},targets:s.targets||null,actor:s.actor}));
  return {level,modules,people,sessions};
 }
