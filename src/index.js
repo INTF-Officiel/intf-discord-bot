@@ -797,6 +797,17 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  async academyDirectory(userId) {
+    if (typeof userId !== "string" || !/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
+    const guild="1338461153847672856";
+    const get=async path=>{for(let i=0;i<3;i++){const r=await fetch("https://discord.com/api/v10/guilds/"+guild+path,{headers:{Authorization:"Bot "+this.env.DISCORD_TOKEN}});if(r.ok)return r.json();if(r.status!==429)throw Error("Discord HTTP "+r.status);const j=await r.json();if(Number(j.retry_after)>2)throw Error("Discord rate limit");await new Promise(resolve=>setTimeout(resolve,1000*Number(j.retry_after||1)+200));}throw Error("Discord rate limit");};
+    const caller=await get("/members/"+userId);const leads=["1338481149017587732","1549403483344732340"];if(caller.roles.filter(r=>leads.includes(r)).length!==1||caller.roles.includes("1545044324998185030"))throw Error("Forbidden");
+    const roles=(await get("/roles")).map(r=>({id:r.id,name:r.name,position:r.position}));
+    const channels=(await get("/channels")).map(c=>({id:c.id,name:c.name,type:c.type,parent_id:c.parent_id}));
+    const members=[];let after="0";for(let page=0;page<20;page++){const rows=await get("/members?limit=1000&after="+after);for(const m of rows){if(m.user.bot||m.roles.includes("1545044324998185030"))continue;const units=["ALPHA","BRAVO"].filter((u,i)=>m.roles.includes(["1392437558067073075","1374287046054772827"][i])||m.roles.includes(leads[i]));if(units.length===1)members.push({id:m.user.id,name:m.nick||m.user.global_name||m.user.username,avatar:m.user.avatar,roles:m.roles,unit:units[0]});}if(rows.length<1000)return {roles,channels,members};after=rows[rows.length-1].user.id;}throw Error("Directory too large");
+  }
+
+
   async refreshReport(userId,input) { if(typeof userId!=="string"||!/^\d{17,20}$/.test(userId)) throw Error("Invalid user"); return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).refreshReport(userId,input); }
   async admin(userId,input) { if(typeof userId!=="string"||!/^\d{17,20}$/.test(userId)) throw Error("Invalid user"); return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).managementAdmin(userId,input); }
   async dossier(userId,input) {
