@@ -1,3 +1,6 @@
+import { Resvg } from "@resvg/resvg-wasm";
+import { ensureWasm } from "./render-init.js";
+import reportFont from "../BarlowCondensed-Bold.ttf";
 import trainingImage from "../training.png";
 import officialLogo from "../intf-logo.png";
 // INTF U0 — module indépendant. Aucun changement de rôle automatique.
@@ -74,6 +77,24 @@ export async function managementSnapshot(e,st,userId){
  return {level,modules,people,sessions};
 }
 
+
+const reportValue={A:100,O:75,E:50};
+const reportColor={A:'#80D69B',O:'#78B9F0',E:'#E9AA65'};
+const reportXml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function report64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
+async function reportImage(d,n,grades,score){
+ await ensureWasm();const W=1200,H=390+grades.length*65;const gold='#D6B66C';
+ const t=(x,y,v,size=30,c='#F0F0F0')=>`<text x="${x}" y="${y}" font-family="Barlow Condensed" font-weight="700" font-size="${size}" fill="${c}">${reportXml(v)}</text>`;
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="1200" height="${H}" fill="#101012"/><rect x="12" y="12" width="1176" height="${H-24}" rx="12" fill="none" stroke="${gold}" stroke-width="3"/><image x="36" y="30" width="120" height="120" xlink:href="data:image/png;base64,${report64(new Uint8Array(officialLogo))}"/>`;
+ svg+=t(180,65,'INTERNATIONAL NATIONS TASK FORCE',38,gold)+t(180,105,'CENTRE D’INSTRUCTION • UNITÉ ZÉRO',30)+t(180,140,'RAPPORT D’ÉVALUATION MILITAIRE',28,gold)+t(40,195,`BLOC ${String(n+1).padStart(2,'0')} — ${modules[n][0].toUpperCase()}`,36)+t(40,235,Array.from(d.name).slice(0,55).join(''),32)+t(40,294,`${score} / 100`,56,gold)+t(380,290,score>=75?'BLOC ACQUIS':'À PERFECTIONNER',36,score>=75?reportColor.A:reportColor.E);
+ svg+=`<rect x="40" y="310" width="1120" height="14" rx="7" fill="#363639"/><rect x="40" y="310" width="${1120*score/100}" height="14" rx="7" fill="${gold}"/>`+t(40,365,['A','O','E'].map(g=>`${g} : ${grades.filter(x=>x===g).length}`).join('     |     '),32,gold);
+ grades.forEach((g,j)=>{const y=380+j*65;svg+=`<rect x="40" y="${y}" width="1120" height="55" rx="5" fill="#202024"/>`+t(56,y+35,`${String(j+1).padStart(2,'0')}  ${modules[n][j+1]}`,29)+t(850,y+35,`${g}  •  ${reportValue[g]}%`,30,reportColor[g])+`<rect x="1010" y="${y+19}" width="130" height="10" rx="5" fill="#414145"/><rect x="1010" y="${y+19}" width="${130*reportValue[g]/100}" height="10" rx="5" fill="${reportColor[g]}"/>`;});
+ const r=new Resvg(svg+'</svg>',{font:{fontBuffers:[new Uint8Array(reportFont)],loadSystemFonts:false,defaultFontFamily:'Barlow Condensed'}});let img;try{img=r.render();return new Uint8Array(img.asPng());}finally{img?.free();r.free();}
+}
+function reportParts(d,n,grades,notes,observation,score,actor,at){const text=content=>({type:10,content}),sep=()=>({type:14,divider:true,spacing:1}),safe=x=>String(x||'').replace(/@/g,'＠');const status=score>=75?'BLOC ACQUIS':'À PERFECTIONNER';const parts=[text(`## RAPPORT D’ÉVALUATION MILITAIRE\n**Personnel :** <@${d.id}>\n**Bloc :** ${modules[n][0]}\n**Date :** <t:${Math.floor(at/1000)}:D>\n**Résultat : ${score}% — ${status}**`),sep(),text('### 01 — ÉVALUATION DES COMPÉTENCES')];grades.forEach((g,j)=>{parts.push(text(`**${String(j+1).padStart(2,'0')} — ${modules[n][j+1]}**\n${gradeIcon[g]} **${g} • ${reportValue[g]}%**\n${safe(notes[j])||'Aucune observation.'}`));});parts.push(sep(),text('### 02 — APPRÉCIATION DE L’INSTRUCTEUR\n'+(safe(observation)||'Aucune observation.')),sep(),text(`### 03 — RÉSULTAT\n**${status}**\n**Instructeur :** <@${actor}>\n-# INTF • Classification RP : RESTREINT`));return parts;}
+async function sendReport(e,path,method,parts,png,id){const components=[...parts];if(png)components.splice(1,0,{type:12,items:[{media:{url:'attachment://evaluation.png'}}]});const body={flags:32768,components:[{type:17,accent_color:0xc6a04b,components}],allowed_mentions:{parse:[],users:method==='POST'&&id?[id]:[]},attachments:png?[{id:0,filename:'evaluation.png'}]:[]};if(method==='PATCH'){body.content=null;body.embeds=[];}if(!png)return api(e,path,method,body);for(let i=0;i<4;i++){const f=new FormData();f.append('payload_json',JSON.stringify(body));f.append('files[0]',new Blob([png],{type:'image/png'}),'evaluation.png');const r=await fetch(API+path,{method,headers:{Authorization:`Bot ${e.DISCORD_TOKEN}`},body:f});if(r.status===429){const j=await r.json();await new Promise(ok=>setTimeout(ok,Math.min(10000,(j.retry_after||1)*1000+100)));continue;}if(!r.ok)throw Error('Rapport Discord '+r.status+' '+(await r.text()).slice(0,250));return r.json();}throw Error('Rapport rate limit');}
+function splitReport(parts){const groups=[];let group=[];for(const p of parts){if(group.length&&(group.reduce((a,x)=>a+(x.content||'').length,0)+(p.content||'').length>3400||group.length>=30)){groups.push(group);group=[];}group.push(p);}if(group.length)groups.push(group);return groups;}
+
 // V1.9 — writes share the same lock and records as Discord.
 export async function managementEvaluate(e,st,actor,input){
  const member=await api(e,`/guilds/${G}/members/${actor}`);
@@ -93,18 +114,13 @@ export async function managementEvaluate(e,st,actor,input){
  if(close&&!changed&&previous.report&&!previous.pending)return {error:'Ce résultat a déjà été publié.',status:409};
  const channel=await api(e,`/channels/${d.thread}`);if(channel.parent_id!==F)return {error:'Post U0 invalide',status:409};
  d.ratings||={};grades.forEach((g,j)=>d.ratings[n+'.'+j]=g);d.webBlocks||={};
- const b={notes,observation,report:previous.report||null,pending:!!close,score};d.webBlocks[n]=b;
+ const b={...previous,notes,observation,report:previous.report||null,pending:!!close,score};d.webBlocks[n]=b;
  const at=Date.now();d.history=[...(d.history||[]),{at,actor,log:`${m[0]} — ${close?'clôture demandée':'évaluation enregistrée'} : ${score}%`,grades,notes,observation}].slice(-100);
  await st.put(key(id),d);
  let warning='';try{await refresh(e,d);}catch{warning='Fiche Discord non actualisée.';}
  if(close){try{
- const safe=x=>String(x).replace(/@/g,'＠');
- const status=score>=75?'BLOC ACQUIS':'À PERFECTIONNER';
- const text=content=>({type:10,content});const sep={type:14,divider:true,spacing:1};
- const sections=[text('## RAPPORT D’ÉVALUATION MILITAIRE\n**INTERNATIONAL NATIONS TASK FORCE • UNITÉ ZÉRO**\n-# Classification RP : RESTREINT'),sep,text(`**Personnel :** <@${id}>\n**Bloc ${String(n+1).padStart(2,'0')} :** ${m[0]}\n**Date :** <t:${Math.floor(at/1000)}:D>\n## ${score}% — ${status}\n${bar(score)}\n${len}/${len} compétences évaluées • A ${grades.filter(x=>x==='A').length} | O ${grades.filter(x=>x==='O').length} | E ${grades.filter(x=>x==='E').length}`),sep,text('### 01 — ÉVALUATION DES COMPÉTENCES')];
- const skills=m.slice(1).map((skill,j)=>text(`**${String(j+1).padStart(2,'0')} — ${skill}**\n${gradeIcon[grades[j]]} ${grades[j]} • ${{A:100,O:75,E:50}[grades[j]]}%\n${safe(notes[j])||'Aucune observation.'}`));
- const chunks=[];let group=sections;for(const skill of skills){if(group.reduce((sum,x)=>sum+(x.content||'').length,0)+skill.content.length>3000){chunks.push(group);group=[text('### ÉVALUATION — SUITE')];}group.push(skill);}chunks.push(group);chunks.push([text('### 02 — APPRÉCIATION DE L’INSTRUCTEUR\n'+(safe(observation)||'Aucune observation.')),sep,text(`### 03 — RÉSULTAT\n${status}\n**Instructeur :** <@${actor}>\n-# INTF • Centre d’instruction militaire`)]);
- for(let j=0;j<chunks.length;j++){const payload={flags:32768,components:[{type:17,accent_color:0xc6a04b,components:chunks[j]}],allowed_mentions:{parse:[],users:j===0?[id]:[]}};const msg=await api(e,`/channels/${d.thread}/messages`,'POST',payload);if(j===0)b.report=msg.id;}
+ const parts=reportParts(d,n,grades,notes,observation,score,actor,at);const groups=splitReport(parts);let png;try{png=await reportImage(d,n,grades,score);}catch(err){console.error('INTF rapport image',err.message);}
+ b.reportIds=[];for(let j=0;j<groups.length;j++){const msg=await sendReport(e,`/channels/${d.thread}/messages`,'POST',groups[j],j===0?png:null,j===0?id:null);b.reportIds.push(msg.id);if(j===0)b.report=msg.id;await st.put(key(id),d);}b.published={grades,notes,observation,score,actor,at};
  b.pending=false;await st.put(key(id),d);
  }catch{warning+=' Publication incomplète : vérifiez Discord avant de réessayer.';}}
  return {ok:true,score,warning};
@@ -140,12 +156,12 @@ export async function managementAdmin(e,st,actor,input){
  const ch=await api(e,`/channels/${d.thread}`);if(ch.parent_id!==F||ch.thread_metadata?.archived||ch.archived)throw Error('Post invalide ou archivé');
  const path=`/channels/${d.thread}/messages/${b.report}`,msg=await api(e,path);
  const self=await api(e,'/users/@me');if(msg.author?.id!==self.id)throw Error('Rapport non publié par le bot');
- if(msg.flags&32768)return {ok:true,warning:'Ce rapport utilise déjà le format militaire.'};
- const title=msg.embeds?.[0]?.title||'';if(!title.includes(modules[n][0])||!title.includes('U0')||!String(msg.content||'').includes(`<@${id}>`))throw Error('Rapport historique non reconnu : aucune modification');
- const text=content=>({type:10,content});const parts=[text('## RAPPORT D’ÉVALUATION MILITAIRE\n**INTERNATIONAL NATIONS TASK FORCE • UNITÉ ZÉRO**\n-# Classification RP : RESTREINT'),{type:14,divider:true,spacing:1},text(`**Personnel :** <@${id}>\n**Date :** <t:${Math.floor(Date.parse(msg.timestamp)/1000)}:D>\n## ${title}`)];
- for(const [j,embed] of msg.embeds.entries()){if(j>0)parts.push({type:14,divider:true,spacing:1});if(embed.description)parts.push(text(embed.description));for(const f of embed.fields||[])parts.push(text(`**${f.name}**\n${f.value}`));}
- if(parts.reduce((a,x)=>a+(x.content||'').length,0)>4000||parts.length>35||parts.some(x=>(x.content||'').length>4000))throw Error('Rapport trop long : aucune modification');
- await api(e,path,'PATCH',{flags:32768,content:null,embeds:[],components:[{type:17,accent_color:0xc6a04b,components:parts}],allowed_mentions:{parse:[],users:[],roles:[]}});return {ok:true,warning:'Rapport actualisé sans notification.'};
+ const published=b.published;const history=(d.history||[]).filter(h=>h.log?.startsWith(modules[n][0]+' — clôture demandée')&&h.at<=Date.parse(msg.timestamp)+5000).at(-1);
+ const source=published||history;if(!source||!Array.isArray(source.grades)||source.grades.length!==modules[n].length-1||source.grades.some(g=>!reportValue[g])||!Array.isArray(source.notes)||source.notes.length!==source.grades.length||!/^\d{17,20}$/.test(source.actor||''))throw Error('Historique de publication incomplet : aucune modification');
+ const score=Math.round(source.grades.reduce((a,g)=>a+reportValue[g],0)/source.grades.length);const parts=reportParts(d,n,source.grades,source.notes,source.observation,score,source.actor,Date.parse(msg.timestamp));const groups=splitReport(parts);
+ if(groups.length>1)throw Error('Rapport long : actualisation automatique non disponible sans modifier les messages de suite.');
+ let png;try{png=await reportImage(d,n,source.grades,score);}catch(err){console.error('INTF rapport image',err.message);}
+ await sendReport(e,path,'PATCH',groups[0],png,id);return {ok:true,warning:'Rapport actualisé sans notification. Les anciens messages complémentaires sont conservés.'};
  }
  if(['archive','restore','decision','import'].includes(action)){
  if(!lead)throw Error('Réservé au commandement');if(!/^\d{17,20}$/.test(id||''))throw Error('Identifiant invalide');let d=await st.get(key(id));
