@@ -64,7 +64,46 @@ export async function managementSnapshot(e,st,userId){
  const roles=m.roles||[], level=leaders.some(r=>roles.includes(r))?'leader':staff.some(r=>roles.includes(r))?'staff':roles.includes(U)?'u0':null;
  if(!level)return {denied:true};
  const ds=level==='u0'?[await st.get(key(userId))].filter(Boolean):[...(await st.list({prefix:'u16:'})).values()];
- const people=ds.map(d=>({id:d.id,name:d.name,date:d.date,status:d.status,thread:d.thread,ratings:d.ratings||{},history:d.history||[],progress:progress(counts(d))}));
+ const people=ds.map(d=>({id:d.id,name:d.name,date:d.date,status:d.status,thread:d.thread,ratings:d.ratings||{},history:d.history||[],webBlocks:d.webBlocks||{},progress:progress(counts(d))}));
  const sessions=level==='u0'?[]:[...(await st.list({prefix:'u162session:'})).values()].map(s=>({id:s.id,name:s.name,at:s.at,duration:s.duration,text:s.text,cancelled:!!s.cancelled,present:s.present||null,votes:s.votes||{}}));
  return {level,modules,people,sessions};
+}
+
+// V1.9 — writes share the same lock and records as Discord.
+export async function managementEvaluate(e,st,actor,input){
+ const member=await api(e,`/guilds/${G}/members/${actor}`);
+ if(!staff.some(r=>(member.roles||[]).includes(r)))return {error:'Accès refusé',status:403};
+ return lock(async()=>{
+ const {id,n,grades,notes,observation,close,base}=input||{};
+ if(typeof id!=='string'||!/^\d{17,20}$/.test(id)||!Number.isInteger(n)||n<0||n>5)return {error:'Bloc invalide',status:400};
+ const d=await st.get(key(id));if(!d||d.status==='Opérateur Unité Zéro')return {error:'Dossier indisponible',status:409};
+ const m=modules[n],len=m.length-1;
+ if(!Array.isArray(grades)||grades.length!==len||grades.some(g=>!['A','O','E','NE'].includes(g))||!Array.isArray(notes)||notes.length!==len||notes.some(x=>typeof x!=='string'||x.length>300)||typeof observation!=='string'||observation.length>1000)return {error:'Évaluation invalide',status:400};
+ const current=m.slice(1).map((_,j)=>rating(d,n,j));
+ const previous=d.webBlocks?.[n]||{};
+ if(JSON.stringify(base)!==JSON.stringify([current,previous.notes||Array(len).fill(''),previous.observation||'',previous.report||null]))return {error:'Dossier modifié ailleurs. Actualisez.',status:409};
+ if(close&&grades.includes('NE'))return {error:'Toutes les compétences doivent être évaluées.',status:400};
+ const score=Math.round(grades.filter(g=>g!=='NE').reduce((s,g)=>s+({A:100,O:75,E:50}[g]),0)/Math.max(1,grades.filter(g=>g!=='NE').length));
+ const changed=JSON.stringify([grades,notes,observation])!==JSON.stringify([current,previous.notes||Array(len).fill(''),previous.observation||'']);
+ if(close&&!changed&&previous.report&&!previous.pending)return {error:'Ce résultat a déjà été publié.',status:409};
+ const channel=await api(e,`/channels/${d.thread}`);if(channel.parent_id!==F)return {error:'Post U0 invalide',status:409};
+ d.ratings||={};grades.forEach((g,j)=>d.ratings[n+'.'+j]=g);d.webBlocks||={};
+ const b={notes,observation,report:previous.report||null,pending:!!close,score};d.webBlocks[n]=b;
+ const at=Date.now();d.history=[...(d.history||[]),{at,actor,log:`${m[0]} — ${close?'clôture demandée':'évaluation enregistrée'} : ${score}%`,grades,notes,observation}].slice(-100);
+ await st.put(key(id),d);
+ let warning='';try{await refresh(e,d);}catch{warning='Fiche Discord non actualisée.';}
+ if(close){try{
+ const safe=x=>String(x).replace(/@/g,'＠');
+ const fields=m.slice(1).map((s,j)=>({name:s,value:gradeIcon[grades[j]]+' '+grades[j]+(notes[j]?' — '+safe(notes[j]):'')}));
+ // Keep each embed within Discord's aggregate limit; observations remain in the stored dossier.
+ const description=fields.map(f=>f.name+' — '+f.value).join('\n');
+ const chunks=[];let chunk='';for(const line of description.split('\n')){if(chunk.length+line.length>3300){chunks.push(chunk);chunk='';}chunk+=line+'\n';}if(chunk)chunks.push(chunk);
+ const embeds=chunks.map((text,i)=>({title:i?'Suite des compétences':`U0 — ${m[0]} : ${score}% — ${score>=75?'BLOC ACQUIS':'À PERFECTIONNER'}`,description:text,color:score>=75?0x438c60:0xc6a06a}));
+ embeds.push({description:'**Observations :** '+(safe(observation)||'—')+'\n**Instructeur :** <@'+actor+'>',color:0xc6a06a});
+ // Split long reports into messages, only the first mentions the candidate.
+ for(let i=0;i<embeds.length;i++){const msg=await api(e,`/channels/${d.thread}/messages`,'POST',{content:i===0?`<@${id}>`:undefined,embeds:[embeds[i]],allowed_mentions:{parse:[],users:i===0?[id]:[]}});if(i===0)b.report=msg.id;}
+ b.pending=false;await st.put(key(id),d);
+ }catch{warning+=' Publication incomplète : vérifiez Discord avant de réessayer.';}}
+ return {ok:true,score,warning};
+ });
 }
