@@ -1,6 +1,6 @@
-import { trainingTick, handleTraining } from "./training.js";
+import { trainingTick, handleTraining, managementSnapshot } from "./training.js";
 import { operationsTick, handleVote, invalidateRoster } from "./operations.js";
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
 
@@ -246,6 +246,10 @@ export class DiscordBot extends DurableObject {
     this.ack = true;
     this.ready = false;
     this.retryAt = 0;
+  }
+
+  async managementSnapshot(userId) {
+    return managementSnapshot(this.env, this.ctx.storage, userId);
   }
 
   async start() {
@@ -788,3 +792,9 @@ export default {
     ctx.waitUntil(bot.start());
   }
 };
+export class ManagementAPI extends WorkerEntrypoint {
+  async snapshot(userId) {
+    if (typeof userId !== "string" || !/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).managementSnapshot(userId);
+  }
+}

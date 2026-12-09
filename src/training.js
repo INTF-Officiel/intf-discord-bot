@@ -57,3 +57,14 @@ const s=await st.get(sessionKey(id));if(!s||i.channel_id!==S||s.cancelled||s.pre
 if(a==='tvote'){if(!roles.includes(U)||s.targets&&!s.targets.includes(actor)||Date.now()>=s.at||!['yes','no','maybe'].includes(v))throw Error('Vote non autorisé ou clos.');}
 await reply(i,5,{flags:64});try{let result='Enregistré.';await lock(async()=>{const f=await st.get(sessionKey(id));if(!f||f.cancelled||f.present)throw Error('Formation clôturée.');if(a==='tvote'){if(Date.now()>=f.at||f.targets&&!f.targets.includes(actor))throw Error('Vote clos.');f.votes[actor]=v;}else if(a==='tcancelok'){f.cancelled=true;}else if(a==='tpresent'){if(Date.now()<f.at+f.duration*60000)throw Error('Formation en cours.');const ids=[...new Set((vals(i).text||'').trim().split(/[ ,]+/).filter(Boolean))];if(ids.length>25||ids.some(x=>!/^\d{17,20}$/.test(x)||f.targets&&!f.targets.includes(x)))throw Error('IDs invalides.');for(const t of ids){const m=await api(e,`/guilds/${G}/members/${t}`);if(!m.roles.includes(U))throw Error('Membre sans rôle U0.');}f.present=ids;const links=[];for(const t of ids){const d=await st.get(key(t));if(!d)continue;const log='Présence validée : '+f.name;d.history=[...(d.history||[]),{at:Date.now(),actor,log}].slice(-100);await st.put(key(t),d);links.push(`<#${d.thread}>`);}result='Présences validées. Dossiers à évaluer : '+(links.join(' ')||'aucun dossier lié');}else throw Error('Action inconnue.');await st.put(sessionKey(id),f);await updateSession(e,f);if(a==='tcancelok')await notify(e,'Formation annulée : '+f.name,f.targets);});await editReply(e,i,result);}catch(err){await editReply(e,i,err.message);}return true;
 }catch(err){await ephemeral(i,err.message);return true;}}
+
+// V1.8 — read-only management API, independent role verification.
+export async function managementSnapshot(e,st,userId){
+ const m=await api(e,`/guilds/${G}/members/${userId}`);
+ const roles=m.roles||[], level=leaders.some(r=>roles.includes(r))?'leader':staff.some(r=>roles.includes(r))?'staff':roles.includes(U)?'u0':null;
+ if(!level)return {denied:true};
+ const ds=level==='u0'?[await st.get(key(userId))].filter(Boolean):[...(await st.list({prefix:'u16:'})).values()];
+ const people=ds.map(d=>({id:d.id,name:d.name,date:d.date,status:d.status,thread:d.thread,ratings:d.ratings||{},history:d.history||[],progress:progress(counts(d))}));
+ const sessions=level==='u0'?[]:[...(await st.list({prefix:'u162session:'})).values()].map(s=>({id:s.id,name:s.name,at:s.at,duration:s.duration,text:s.text,cancelled:!!s.cancelled,present:s.present||null,votes:s.votes||{}}));
+ return {level,modules,people,sessions};
+}
