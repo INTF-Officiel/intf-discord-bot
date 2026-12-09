@@ -1,3 +1,4 @@
+// INTF V1.12.4 - Correctif import historique
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
 import reportFont from "../BarlowCondensed-Bold.ttf";
