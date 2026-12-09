@@ -190,15 +190,20 @@ async function scanOld(e,st,id,thread){
  let messages=[],before='';for(let page=0;page<20;page++){const a=await api(e,`/channels/${thread}/messages?limit=100${before?'&before='+before:''}`);messages.push(...a);if(a.length<100)break;if(page===19)throw Error('Dossier trop volumineux : import interrompu');before=a.at(-1).id;}
  messages.reverse();const texts=messages.map(m=>[m.content,...(m.embeds||[]).flatMap(b=>[b.title,b.description,...(b.fields||[]).map(f=>f.name+'\n'+f.value)])].filter(Boolean).join('\n'));
  const all=texts.join('\n');if(!new RegExp('<@!?'+id+'>').test(all))throw Error('Identité du candidat non retrouvée');
- const ratings={},webBlocks={},warnings=[];let n=-1,obs=false;const sections={};
- for(const raw of all.split('\n')){const line=raw.replace(/^\s*>\s?/,'').trim(),plain=normOld(line);const heading=modules.findIndex(m=>plain===normOld(m[0])||plain===normOld(m[0]+' '+m[0]) );
- if(heading>=0){n=heading;obs=false;continue;}if(n<0)continue;
- const grade=line.match(/(?:[.`…\s])\s*`?(NE|A|O|E)`?\s*$/);if(grade){const label=normOld(line.slice(0,grade.index));const j=modules[n].slice(1).findIndex(s=>normOld(s)===label);if(j>=0){const k=n+'.'+j;if(ratings[k]&&ratings[k]!==grade[1])warnings.push('Notes contradictoires : '+modules[n][j+1]);ratings[k]=grade[1];obs=false;continue;}}
+ const ratings={},webBlocks={},warnings=[];let n=-1,obs=false,pending=-1;const sections={};
+ const save=(j,g)=>{const k=n+'.'+j;if(ratings[k]&&ratings[k]!==g)warnings.push('Notes contradictoires : '+modules[n][j+1]);ratings[k]=g;obs=false;pending=-1;};
+ for(const raw of all.split('\n')){const line=raw.replace(/^\s*>\s?/,'').trim(),plain=normOld(line);const heading=modules.findIndex(m=>plain===normOld(m[0])||plain===normOld(m[0]+' '+m[0]));
+ if(heading>=0){n=heading;obs=false;pending=-1;continue;}if(n<0)continue;
+ const grade=line.match(/`\s*(NE|A|O|E)\s*`\s*$/i);if(grade){const label=normOld(line.slice(0,grade.index));const j=modules[n].slice(1).findIndex(s=>normOld(s)===label);if(j>=0){save(j,grade[1].toUpperCase());continue;}if(!label&&pending>=0){save(pending,grade[1].toUpperCase());continue;}}
+ if(n===6&&/^#{1,6}\s/.test(line)){pending=modules[n].slice(1).findIndex(s=>normOld(s)===plain);if(pending>=0){obs=false;continue;}}
  if(/^(?:observation|compterendu|avisinstructeur)/.test(plain)){obs=true;continue;}if(obs&&line&&!/^━+$/.test(line)){(sections[n]||=[]).push(line);}
  }
  for(const [k,v] of Object.entries(sections))webBlocks[k]={observation:v.join('\n').slice(0,12000),notes:[]};
- const dateMatch=all.match(/Entrée en formation[^\d]*(\d{2})\/(\d{2})\/(\d{4})/i);const date=dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'';
- const indicatif=all.match(/Indicatif[^\w]*(\d+U0)/i)?.[1]||'';const validated=/PROGRAMME U0 VALIDÉ|OPÉRATEUR UNITÉ ZÉRO\s*[—-]\s*VALIDÉ/i.test(all);
+ const dateMatch=all.match(/Entrée en formation[^\d]*(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})/i);const date=dateMatch?`${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`:'';
+ const indicatif=all.match(/Indicatif[^\w]*(\d+U0)/i)?.[1]?.toUpperCase()||'';
+ const decisionLines=all.split('\n').map(l=>l.normalize('NFD').replace(/\p{M}/gu,'').replace(/[*_`>#]/g,'').trim().toUpperCase());
+ const positive=decisionLines.some(l=>/^(?:DECISION\s*:\s*)?(?:PROGRAMME (?:U0|ZERO|UNITE ZERO) VALIDE(?: AVEC SUCCES)?|OPERATEUR UNITE ZERO\s*[—–-]\s*VALIDE)[.!\s]*$/.test(l));
+ const negative=decisionLines.some(l=>/^(?:DECISION\s*:\s*)?PROGRAMME (?:U0|ZERO|UNITE ZERO) (?:NON VALIDE|REFUSE|INVALIDE)/.test(l));const validated=positive&&!negative;
  const attachments=messages.flatMap(m=>(m.attachments||[]).map(a=>({name:a.filename,message:m.id,url:`https://discord.com/channels/${G}/${thread}/${m.id}`})));
  if(!validated)warnings.push('Validation finale non reconnue');if(!date)warnings.push('Date non reconnue');if(Object.keys(ratings).length<68)warnings.push('Certaines notes sont absentes ou non reconnues');
  return {id,thread,name:clean(ch.name),indicatif,date,ratings,webBlocks,validated,warnings,attachments,source:all.slice(0,100000),messageCount:messages.length};
@@ -217,7 +222,7 @@ export async function managementAdmin(e,st,actor,input){
     });
 
     const lead=leaders.some(r=>roles.includes(r));
- if(['importScan','importCommit'].includes(action)){if(!lead)return {error:'Réservé au commandement',status:403};const preview=await scanOld(e,st,id,input.thread);if(action==='importScan')return {ok:true,preview};if(!preview.validated)throw Error('Validation historique non reconnue');if(!/^\d{4}-\d{2}-\d{2}$/.test(input.date||preview.date)||!clean(input.name||preview.name))throw Error('Nom ou date invalide');const d={id,thread:preview.thread,name:clean(input.name||preview.name),date:input.date||preview.date,ratings:preview.ratings,webBlocks:preview.webBlocks,archived:true,status:'Opérateur Unité Zéro',legacy:preview,history:[{at:Date.now(),actor,log:'Import historique Discord'}]};await st.put(key(id),d);await st.put('u111-layout:'+id,true);return {ok:true};}
+ if(['importScan','importCommit'].includes(action)){if(!lead)return {error:'Réservé au commandement',status:403};const preview=await scanOld(e,st,id,input.thread);if(action==='importScan')return {ok:true,preview};const decision=input.decision|| (preview.validated?'Opérateur Unité Zéro':'');if(!['Opérateur Unité Zéro','Formation à poursuivre','Maintien en formation','Retour sur modules','Autorisé aux épreuves'].includes(decision))throw Error('Sélectionnez le statut historique');if(decision==='Opérateur Unité Zéro'&&!preview.validated&&input.manualValidation!==true)throw Error('Confirmation manuelle requise');const historicalScore=input.historicalScore==null||input.historicalScore===''?null:Number(input.historicalScore);if(historicalScore!==null&&(!Number.isFinite(historicalScore)||historicalScore<0||historicalScore>100))throw Error('Score historique invalide');preview.historicalScore=historicalScore;preview.manualValidation=decision==='Opérateur Unité Zéro'&&!preview.validated;preview.importDecision=decision;if(!/^\d{4}-\d{2}-\d{2}$/.test(input.date||preview.date)||!clean(input.name||preview.name))throw Error('Nom ou date invalide');const d={id,thread:preview.thread,name:clean(input.name||preview.name),date:input.date||preview.date,ratings:preview.ratings,webBlocks:preview.webBlocks,archived:true,status:decision,legacy:preview,history:[{at:Date.now(),actor,log:'Import historique Discord'}]};await st.put(key(id),d);await st.put('u111-layout:'+id,true);return {ok:true};}
  if(action==='import')throw Error('Utilisez le nouvel import avec aperçu');
  if(action==='refreshReport'){
  const n=input.n;if(!/^\d{17,20}$/.test(id||'')||!Number.isInteger(n)||n<0||n>5)throw Error('Bloc invalide');
