@@ -248,6 +248,7 @@ export class DiscordBot extends DurableObject {
     this.retryAt = 0;
   }
 
+  async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
   async managementAdmin(userId,input) { return managementAdmin(this.env,this.ctx.storage,userId,input); }
   async managementDossier(userId,input) { return managementDossier(this.env,this.ctx.storage,userId,input); }
   async managementEvaluate(userId,input) { return managementEvaluate(this.env,this.ctx.storage,userId,input); }
@@ -778,7 +779,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 export default {
   async fetch() {
     return new Response(
-      "INTF — Bot Discord V1.6 actif. " +
+      "INTF — Bot Discord V1.11.2 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
@@ -796,6 +797,7 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  async refreshReport(userId,input) { if(typeof userId!=="string"||!/^\d{17,20}$/.test(userId)) throw Error("Invalid user"); return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).refreshReport(userId,input); }
   async admin(userId,input) { if(typeof userId!=="string"||!/^\d{17,20}$/.test(userId)) throw Error("Invalid user"); return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).managementAdmin(userId,input); }
   async dossier(userId,input) {
     if(typeof userId!=="string"||!/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
