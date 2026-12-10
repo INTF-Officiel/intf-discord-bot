@@ -290,6 +290,40 @@ export class DiscordBot extends DurableObject {
     finally { this.academyOfficeRunning = false; }
   }
 
+  async academyRequestsTick() {
+    if (this.academyRequestsRunning) return;
+    this.academyRequestsRunning = true;
+    try {
+      const key = "academy:requests:v1";
+      const saved = await this.ctx.storage.get(key);
+      if (saved && Date.now() - saved.checked < 3600000) return;
+      const path = "/channels/1580614880652689459/messages";
+      const call = async (path, method = "GET", body) => {
+        const r = await fetch(API + path, {method, headers:{Authorization:`Bot ${this.env.DISCORD_TOKEN}`,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+        if (r.status === 404 && method === "GET") return null;
+        if (!r.ok) throw Error(`Academy Discord HTTP ${r.status}`);
+        return r.status === 204 ? true : r.json();
+      };
+      const marker = "INTF ACADEMY • Demandes de formation";
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎓 INTF ACADEMY — DEMANDES DE FORMATION",color:0xC6A04B,description:"Demandez une formation non encore validée. Connectez-vous à Academy, rubrique Demandes de formation. Les instructeurs seront avertis dans le salon de leur école.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"Demander une formation",url:"https://intf-academy.kelvyndlg.workers.dev/?page=requests"}]}]};
+      const self = await call("/users/@me");
+      if (!self?.id) throw Error("Academy bot identity unavailable");
+      const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker);
+      let message = saved?.id ? await call(path+"/"+saved.id) : null;
+      if (!own(message)) {
+        const rows = await call(path+"?limit=100");
+        if (!Array.isArray(rows)) throw Error("Academy channel unavailable");
+        message = rows.find(own);
+      }
+      if (!message) message = await call(path,"POST",{...payload,nonce:"academy-requests-v1",enforce_nonce:true});
+      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
+      await this.ctx.storage.put(key,{id:message.id,checked:0});
+      if (!message.pinned) await call("/channels/1580614880652689459/pins/"+message.id,"PUT");
+      await this.ctx.storage.put(key,{id:message.id,checked:Date.now()});
+    } catch (e) { console.error("INTF Academy office",e.message); }
+    finally { this.academyRequestsRunning = false; }
+  }
+
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
@@ -304,6 +338,7 @@ export class DiscordBot extends DurableObject {
       try { await trainingTick(this.env, this.ctx.storage); } catch (error) { console.error("INTF U0", error.message); } finally { this.trainingRunning = false; }
     }
     await this.academyOfficeTick();
+    await this.academyRequestsTick();
     return { ready: this.ready };
   }
 
@@ -832,6 +867,14 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  async academyNotify(input) {
+    const {channel,member,school,unit,roles,nonce}=input;
+    if(!/^\d{17,20}$/.test(channel)||!/^\d{17,20}$/.test(member)||!['ALPHA','BRAVO'].includes(unit)||typeof school!=='string'||school.length>120)throw Error('Invalid notification');
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
+    const c=await fetch(API+'/channels/'+channel,{headers});if(!c.ok)throw Error('Channel unavailable');const info=await c.json();if(info.guild_id!==GUILD_ID||![0,5].includes(info.type))throw Error('Invalid channel');
+    const ids=Array.isArray(roles)?roles.filter(r=>/^\d{17,20}$/.test(r)&&r!==GUILD_ID).slice(0,20):[];
+    const r=await fetch(API+'/channels/'+channel+'/messages',{method:'POST',headers,body:JSON.stringify({content:ids.map(r=>'<@&'+r+'>').join(' '),allowed_mentions:{parse:[],roles:ids},embeds:[{title:'INTF ACADEMY — Nouvelle demande',description:'Opérateur : <@'+member+'>\nUnité : '+unit+'\nFormation : '+school,color:0xC6A04B}],components:[{type:1,components:[{type:2,style:5,label:'Consulter Academy',url:'https://intf-academy.kelvyndlg.workers.dev/?page=requests'}]}],nonce,enforce_nonce:true})});if(!r.ok)throw Error('Discord HTTP '+r.status);return {ok:true};
+  }
   async academyDirectory(userId) {
     if (typeof userId !== "string" || !/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
     const guild="1338461153847672856";
