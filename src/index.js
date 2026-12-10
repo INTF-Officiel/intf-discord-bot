@@ -256,6 +256,40 @@ export class DiscordBot extends DurableObject {
     return managementSnapshot(this.env, this.ctx.storage, userId);
   }
 
+  async academyOfficeTick() {
+    if (this.academyOfficeRunning) return;
+    this.academyOfficeRunning = true;
+    try {
+      const key = "academy:office:v233";
+      const saved = await this.ctx.storage.get(key);
+      if (saved && Date.now() - saved.checked < 3600000) return;
+      const path = "/channels/1342433102475300887/messages";
+      const call = async (path, method = "GET", body) => {
+        const r = await fetch(API + path, {method, headers:{Authorization:`Bot ${this.env.DISCORD_TOKEN}`,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+        if (r.status === 404 && method === "GET") return null;
+        if (!r.ok) throw Error(`Academy Discord HTTP ${r.status}`);
+        return r.status === 204 ? true : r.json();
+      };
+      const marker = "INTF ACADEMY • Direction de la formation";
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎖️ INTF ACADEMY — BUREAU DES INSTRUCTEURS",color:0xC6A04B,description:"Bienvenue sur le portail officiel de formation de l’INTF.\n\nInstructeurs titulaires, suppléants et commandement : connectez-vous avec votre compte Discord pour consulter vos écoles et programmes. Vos accès dépendent de vos rôles.\n\nLes sessions, évaluations et rapports seront disponibles progressivement.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"🎓 Accéder à INTF Academy",url:"https://intf-academy.kelvyndlg.workers.dev/"}]}]};
+      const self = await call("/users/@me");
+      if (!self?.id) throw Error("Academy bot identity unavailable");
+      const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker);
+      let message = saved?.id ? await call(path+"/"+saved.id) : null;
+      if (!own(message)) {
+        const rows = await call(path+"?limit=100");
+        if (!Array.isArray(rows)) throw Error("Academy channel unavailable");
+        message = rows.find(own);
+      }
+      if (!message) message = await call(path,"POST",{...payload,nonce:"academy-office-v233",enforce_nonce:true});
+      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
+      await this.ctx.storage.put(key,{id:message.id,checked:0});
+      if (!message.pinned) await call("/channels/1342433102475300887/pins/"+message.id,"PUT");
+      await this.ctx.storage.put(key,{id:message.id,checked:Date.now()});
+    } catch (e) { console.error("INTF Academy office",e.message); }
+    finally { this.academyOfficeRunning = false; }
+  }
+
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
@@ -269,6 +303,7 @@ export class DiscordBot extends DurableObject {
       this.trainingRunning = true;
       try { await trainingTick(this.env, this.ctx.storage); } catch (error) { console.error("INTF U0", error.message); } finally { this.trainingRunning = false; }
     }
+    await this.academyOfficeTick();
     return { ready: this.ready };
   }
 
