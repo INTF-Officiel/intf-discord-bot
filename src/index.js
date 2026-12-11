@@ -325,6 +325,48 @@ export class DiscordBot extends DurableObject {
     finally { this.academyRequestsRunning = false; }
   }
 
+  async reportsPortalTick() {
+    if (this.reportsPortalRunning) return;
+    this.reportsPortalRunning = true;
+    try {
+      const channel = "1580957220512993422";
+      const key = "reports:portal:v1";
+      const marker = "INTF — Direction des opérations";
+      const path = `/channels/${channel}/messages`;
+      const call = async (route, method = "GET", body) => {
+        const r = await fetch(API + route, {method, headers:{Authorization:`Bot ${this.env.DISCORD_TOKEN}`,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+        if (r.status === 404 && method === "GET") return null;
+        if (!r.ok) throw Error(`Rapports Discord HTTP ${r.status} (${method})`);
+        return r.status === 204 ? true : r.json();
+      };
+      const self = await call("/users/@me");
+      if (self?.id !== "1579779010953486339") throw Error("Identité du bot inattendue");
+      const info = await call(`/channels/${channel}`);
+      if (info?.guild_id !== GUILD_ID || ![0,5].includes(info.type)) throw Error("Salon rapports invalide");
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"📋 PORTAIL DES RAPPORTS DE MISSION",color:0xD5B36C,description:"**INTERNATIONAL NATIONS TASK FORCE**\n\n**Rapport obligatoire après chaque opération.**\n\nIl appartient au plus haut gradé présent de rédiger le rapport de mission.\n\nMerci de renseigner sérieusement et intégralement les six questions du formulaire afin d’assurer le suivi des opérations.\n\n**🌐 Publication automatique**\nChaque rapport sera publié sur le site officiel INTF ainsi que dans le salon Discord dédié aux rapports de mission.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"📝 Rédiger un rapport de mission",url:"https://intf-rapports.kelvyndlg.workers.dev/"}]}]};
+      const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker && e.title===payload.embeds[0].title);
+      const saved = await this.ctx.storage.get(key);
+      let message = saved?.id ? await call(path+"/"+saved.id) : null;
+      if (!own(message)) {
+        message = null;
+        let before = "";
+        while (true) {
+          const rows = await call(path+"?limit=100"+(before?"&before="+before:""));
+          if (!Array.isArray(rows)) throw Error("Historique du salon indisponible");
+          message = rows.find(own);
+          if (message || rows.length < 100) break;
+          before = rows[rows.length-1].id;
+        }
+      }
+      if (!message) message = await call(path,"POST",{...payload,nonce:"intf-reports-portal-v1",enforce_nonce:true});
+      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
+      if (!message?.id) throw Error("Message portail absent");
+      await this.ctx.storage.put(key,{id:message.id});
+      if (!message.pinned) await call(`/channels/${channel}/pins/${message.id}`,"PUT");
+    } catch (e) { console.error("INTF Rapports portail",e.message); }
+    finally { this.reportsPortalRunning = false; }
+  }
+
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
@@ -340,6 +382,7 @@ export class DiscordBot extends DurableObject {
     }
     await this.academyOfficeTick();
     await this.academyRequestsTick();
+    await this.reportsPortalTick();
     if (!this.ticketsRunning) { this.ticketsRunning=true; try { await ticketsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF SUPPORT",e.message); } finally { this.ticketsRunning=false; } }
     return { ready: this.ready };
   }
