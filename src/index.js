@@ -367,6 +367,60 @@ export class DiscordBot extends DurableObject {
     finally { this.reportsPortalRunning = false; }
   }
 
+  async academyCqbSync(data) {
+    await this.ctx.storage.put('cqb:data:v1',data);
+    await this.cqbTick(true);
+    return {ok:true};
+  }
+  async cqbCall(path,method='GET',body){
+    const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+    if(r.status===404&&method==='GET')return null;
+    if(!r.ok)throw Error('CQB Discord HTTP '+r.status+' '+method);
+    return r.status===204?true:r.json();
+  }
+  cqbPayload(data,view){
+    const gm=data.courses.filter(c=>c.id!=='K02-1');
+    const course=gm.find(c=>c.id===view.course)||gm[0];
+    const clean=s=>String(s||'').replace(/[\r\n]/g,' ').replace(/([\\`*_~|<>])/g,'\\$1').slice(0,55);
+    const chrono=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+    const rank=(id,mode)=>{const seen=new Set();return data.times.filter(t=>t.course===id&&t.mode===mode).sort((a,b)=>a.ms-b.ms).filter(t=>{const key=t.people.slice().sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10).map((t,i)=>(['🥇','🥈','🥉'][i]||'**'+(i+1)+'.**')+' '+clean(t.name)+' — **'+chrono(t.ms)+'**').join('\n')||'Aucun chrono enregistré.';};
+    const mode=m=>m==='team'?'Équipe':'Solo';
+    const button=(id,label,active)=>({type:2,style:active?1:2,custom_id:'cqb:'+id,label});
+    const fields=[{name:'🎖️ K02-1 — '+mode(view.official),value:rank('K02-1',view.official).slice(0,1024)},{name:'🎯 '+(course?clean(course.name):'Parcours GM')+' — '+mode(view.gm),value:course?rank(course.id,view.gm).slice(0,1024):'Aucun parcours GM créé.'}];
+    const components=[{type:1,components:[button('official:solo','Officiel • Solo',view.official==='solo'),button('official:team','Officiel • Équipe',view.official==='team')]},{type:1,components:[button('gm:solo','GM • Solo',view.gm==='solo'),button('gm:team','GM • Équipe',view.gm==='team')]}];
+    if(gm.length){const page=Math.max(0,Math.min(view.page||0,Math.ceil(gm.length/25)-1));components.push({type:1,components:[{type:3,custom_id:'cqb:course',placeholder:'Choisir un parcours GM',options:gm.slice(page*25,page*25+25).map(c=>({label:c.name.slice(0,100),value:c.id,default:c.id===course?.id}))}]});if(gm.length>25)components.push({type:1,components:[{...button('prev','◀ Parcours',false),disabled:page===0},{...button('next','Parcours ▶',false),disabled:(page+1)*25>=gm.length}]});}
+    components.push({type:1,components:[{type:2,style:5,label:'Accéder à INTF Academy',url:'https://intf-academy.kelvyndlg.workers.dev/?page=cqb'}]});
+    return {allowed_mentions:{parse:[]},embeds:[{title:'🏆 CLASSEMENTS CQB',color:0xC6A04B,description:'INTERNATIONAL NATIONS TASK FORCE\nMeilleurs chronos par opérateur ou composition d’équipe.',fields,footer:{text:'INTF Academy • Classements CQB'}}],components};
+  }
+  async cqbTick(force=false){
+    if(this.cqbRunning){this.cqbPending=true;return;}
+    this.cqbRunning=true;
+    try{do{this.cqbPending=false;
+      const data=await this.ctx.storage.get('cqb:data:v1');if(!data)return;
+      const view=await this.ctx.storage.get('cqb:view:v1')||{official:'solo',gm:'solo',page:0};
+      const path='/channels/1580963685814239405/messages';
+      const saved=await this.ctx.storage.get('cqb:message:v1');
+      const payload=this.cqbPayload(data,view);
+      let msg=saved?await this.cqbCall(path+'/'+saved.id):null;
+      if(!msg){const self=await this.cqbCall('/users/@me');const rows=await this.cqbCall(path+'?limit=100');if(!Array.isArray(rows))throw Error('Salon CQB indisponible');msg=rows.find(m=>m.author?.id===self.id&&m.embeds?.some(e=>e.footer?.text==='INTF Academy • Classements CQB'));}
+      if(!msg)msg=await this.cqbCall(path,'POST',{...payload,nonce:'intf-cqb-board-v1',enforce_nonce:true});
+      else if(force||saved?.payload!==JSON.stringify(payload))msg=await this.cqbCall(path+'/'+msg.id,'PATCH',payload);
+      await this.ctx.storage.put('cqb:message:v1',{id:msg.id,payload:JSON.stringify(payload)});
+    }while(this.cqbPending);}finally{this.cqbRunning=false;}
+  }
+  async cqbInteraction(d){
+    const id=d.data?.custom_id;if(!id?.startsWith('cqb:'))return false;
+    if(d.guild_id!==GUILD_ID||d.channel_id!=='1580963685814239405')return false;
+    await this.cqbCall('/interactions/'+d.id+'/'+d.token+'/callback','POST',{type:6});
+    const view=await this.ctx.storage.get('cqb:view:v1')||{official:'solo',gm:'solo',page:0};
+    const data=await this.ctx.storage.get('cqb:data:v1');if(!data)return true;
+    const [,kind,value]=id.split(':');
+    if(['official','gm'].includes(kind)&&['solo','team'].includes(value))view[kind]=value;
+    if(kind==='course'&&data.courses.some(c=>c.id===d.data.values?.[0]&&c.id!=='K02-1'))view.course=d.data.values[0];
+    if(kind==='prev'||kind==='next')view.page=Math.max(0,Math.min(Math.ceil(data.courses.filter(c=>c.id!=='K02-1').length/25)-1,(view.page||0)+(kind==='next'?1:-1)));
+    await this.ctx.storage.put('cqb:view:v1',view);await this.cqbTick(true);return true;
+  }
+
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
@@ -383,6 +437,7 @@ export class DiscordBot extends DurableObject {
     await this.academyOfficeTick();
     await this.academyRequestsTick();
     await this.reportsPortalTick();
+    try { await this.cqbTick(); } catch(e) { console.error("INTF CQB",e.message); }
     if (!this.ticketsRunning) { this.ticketsRunning=true; try { await ticketsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF SUPPORT",e.message); } finally { this.ticketsRunning=false; } }
     return { ready: this.ready };
   }
@@ -658,7 +713,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (!await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      if (!await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
@@ -912,6 +967,7 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  async academyCqbSync(data){return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).academyCqbSync(data);}
   async academyFormationRole(member, active) {
     if(!/^\d{17,20}$/.test(member)||typeof active!=='boolean')throw Error('Invalid role request');
     const r=await fetch(API+'/guilds/'+GUILD_ID+'/members/'+member+'/roles/1338488434309730316',{method:active?'PUT':'DELETE',headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN}});
