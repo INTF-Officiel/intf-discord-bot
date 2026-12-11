@@ -368,29 +368,51 @@ export class DiscordBot extends DurableObject {
   }
 
   async academyCqbSync(data) {
-    await this.ctx.storage.put('cqb:data:v1',data);
+    const previous=await this.ctx.storage.get('cqb:data:v1');
+    let record=await this.ctx.storage.get('cqb:record:v2');
+    if(previous&&data.action==='time'){
+      const best=(rows,course,mode)=>rows.filter(t=>t.course===course&&t.mode===mode).sort((a,b)=>a.ms-b.ms)[0];
+      for(const c of data.courses)for(const mode of ['solo','team']){
+        const old=best(previous.times,c.id,mode),next=best(data.times,c.id,mode);
+        if(old&&next&&next.ms<old.ms)record={id:crypto.randomUUID(),course:c.id,name:c.name,mode,holder:next.name,ms:next.ms};
+      }
+    }
+    await this.ctx.storage.put({'cqb:data:v1':data,'cqb:record:v2':record||null});
     await this.cqbTick(true);
     return {ok:true};
   }
-  async cqbCall(path,method='GET',body){
-    const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-    if(r.status===404&&method==='GET')return null;
+  async cqbCall(path,method='GET',body,png){
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
+    let requestBody=body===undefined?undefined:JSON.stringify(body);
+    if(png){const form=new FormData();form.append('payload_json',JSON.stringify({...body,attachments:[{id:0,filename:'podium.png'}]}));form.append('files[0]',new Blob([png],{type:'image/png'}),'podium.png');requestBody=form;}else headers['Content-Type']='application/json';
+    const r=await fetch(API+path,{method,headers,body:requestBody});
+    if(r.status===404&&['GET','DELETE'].includes(method))return null;
     if(!r.ok)throw Error('CQB Discord HTTP '+r.status+' '+method);
     return r.status===204?true:r.json();
   }
-  cqbPayload(data,view){
+  async cqbImage(data,view){
+    await ensureWasm();
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+    const chrono=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+    const gm=data.courses.filter(c=>c.id!=='K02-1'),course=gm.find(c=>c.id===view.course)||gm[0];
+    const text=(x,y,v,size=26,color='#F0F1F2',anchor='middle')=>`<text x="${x}" y="${y}" font-family="Barlow Condensed" font-size="${size}" fill="${color}" text-anchor="${anchor}">${esc(v)}</text>`;
+    const section=(y,title,id,mode)=>{const seen=new Set();const rows=data.times.filter(t=>t.course===id&&t.mode===mode).sort((a,b)=>a.ms-b.ms).filter(t=>{const k=t.people.slice().sort().join(',');if(seen.has(k))return false;seen.add(k);return true;});return text(40,y,title,32,'#D5B36C','start')+text(1160,y,mode==='team'?'ÉQUIPE':'SOLO',26,'#BFC5CE','end')+[2,1,3].map((n,i)=>{const x=40+i*380,w=360,top=y+(n===1?25:48),h=n===1?190:167,c=['#D5B36C','#BFC5CE','#B98760'][n-1],r=rows[n-1],name=r?String(r.name).slice(0,65):'À pourvoir';return `<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="14" fill="#22262A" stroke="${c}" stroke-width="2"/>`+text(x+w/2,top+54,'#'+n,48,c)+text(x+w/2,top+100,name,Math.min(27,620/Math.max(1,name.length)))+text(x+w/2,top+140,r?chrono(r.ms):'—',30,'#D5B36C');}).join('');};
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640"><rect width="1200" height="640" rx="18" fill="#141719"/>${text(600,48,'INTF ACADEMY  |  CQB LEADERBOARD',36,'#D5B36C')}${section(104,'01  /  CQB OFFICIEL — K02-1','K02-1',view.official)}<path d="M40 340 H1160" stroke="#42464B"/>${section(385,'02  /  '+(course?String(course.name).slice(0,55):'PARCOURS GM'),course?.id,view.gm)}${text(600,625,'INTERNATIONAL NATIONS TASK FORCE',20,'#A9ADB3')}</svg>`;
+    const renderer=new Resvg(svg,{font:{fontBuffers:[new Uint8Array(welcomeFont)],loadSystemFonts:false,defaultFontFamily:'Barlow Condensed'}});let rendered;try{rendered=renderer.render();return new Uint8Array(rendered.asPng());}finally{rendered?.free();renderer.free();}
+  }
+  cqbPayload(data,view,record){
     const gm=data.courses.filter(c=>c.id!=='K02-1');
     const course=gm.find(c=>c.id===view.course)||gm[0];
     const clean=s=>String(s||'').replace(/[\r\n]/g,' ').replace(/([\\`*_~|<>])/g,'\\$1').slice(0,55);
     const chrono=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
-    const rank=(id,mode)=>{const seen=new Set();return data.times.filter(t=>t.course===id&&t.mode===mode).sort((a,b)=>a.ms-b.ms).filter(t=>{const key=t.people.slice().sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10).map((t,i)=>(['🥇','🥈','🥉'][i]||'**'+(i+1)+'.**')+' '+clean(t.name)+' — **'+chrono(t.ms)+'**').join('\n')||'Aucun chrono enregistré.';};
-    const mode=m=>m==='team'?'Équipe':'Solo';
+    const rank=(id,mode)=>{const seen=new Set();const rows=data.times.filter(t=>t.course===id&&t.mode===mode).sort((a,b)=>a.ms-b.ms).filter(t=>{const key=t.people.slice().sort().join(',');if(seen.has(key))return false;seen.add(key);return true;}).slice(0,10);return rows.length?rows.map((t,i)=>(['🥇','🥈','🥉'][i]||'`'+String(i+1).padStart(2,'0')+'`')+' **'+clean(t.name)+'**  ·  `'+chrono(t.ms)+'`').join('\n'):'*Aucun chrono enregistré.*\n🥇 — À pourvoir\n🥈 — À pourvoir\n🥉 — À pourvoir';};
+    const mode=m=>m==='team'?'ÉQUIPE':'SOLO';
     const button=(id,label,active)=>({type:2,style:active?1:2,custom_id:'cqb:'+id,label});
-    const fields=[{name:'🎖️ K02-1 — '+mode(view.official),value:rank('K02-1',view.official).slice(0,1024)},{name:'🎯 '+(course?clean(course.name):'Parcours GM')+' — '+mode(view.gm),value:course?rank(course.id,view.gm).slice(0,1024):'Aucun parcours GM créé.'}];
+    const fields=[{name:'━━━━━━━━━━━━━━━━━━━━',value:'🎖️ **01 | CQB OFFICIEL — K02-1**\n`MODE '+mode(view.official)+'`\n\n'+rank('K02-1',view.official).slice(0,850)},{name:'━━━━━━━━━━━━━━━━━━━━',value:'🎯 **02 | CQB — PARCOURS GM**\n`MODE '+mode(view.gm)+'`\n'+(course?'**'+clean(course.name)+'**\n\n'+rank(course.id,view.gm).slice(0,780):'\n*Aucun parcours GM créé.*')}];
     const components=[{type:1,components:[button('official:solo','Officiel • Solo',view.official==='solo'),button('official:team','Officiel • Équipe',view.official==='team')]},{type:1,components:[button('gm:solo','GM • Solo',view.gm==='solo'),button('gm:team','GM • Équipe',view.gm==='team')]}];
     if(gm.length){const page=Math.max(0,Math.min(view.page||0,Math.ceil(gm.length/25)-1));components.push({type:1,components:[{type:3,custom_id:'cqb:course',placeholder:'Choisir un parcours GM',options:gm.slice(page*25,page*25+25).map(c=>({label:c.name.slice(0,100),value:c.id,default:c.id===course?.id}))}]});if(gm.length>25)components.push({type:1,components:[{...button('prev','◀ Parcours',false),disabled:page===0},{...button('next','Parcours ▶',false),disabled:(page+1)*25>=gm.length}]});}
     components.push({type:1,components:[{type:2,style:5,label:'Accéder à INTF Academy',url:'https://intf-academy.kelvyndlg.workers.dev/?page=cqb'}]});
-    return {allowed_mentions:{parse:[]},embeds:[{title:'🏆 CLASSEMENTS CQB',color:0xC6A04B,description:'INTERNATIONAL NATIONS TASK FORCE\nMeilleurs chronos par opérateur ou composition d’équipe.',fields,footer:{text:'INTF Academy • Classements CQB'}}],components};
+    return {allowed_mentions:{parse:[]},embeds:[{author:{name:'INTF ACADEMY  •  PERFORMANCE CENTER'},title:'🏆  CQB | TABLEAU DES RECORDS',color:0xC6A04B,thumbnail:{url:'https://www.intf-rp-officiel.com/assets/logo-intf.png'},description:'**INTERNATIONAL NATIONS TASK FORCE**\n`CLASSEMENT OFFICIEL • TOP 10`'+(record?'\n\n🔥 **RECORD BATTU — '+clean(record.name)+' / '+mode(record.mode)+'**\n🥇 '+clean(record.holder)+'  ·  `'+chrono(record.ms)+'`':''),fields,footer:{text:'INTF Academy • Classements CQB'}}],components};
   }
   async cqbTick(force=false){
     if(this.cqbRunning){this.cqbPending=true;return;}
@@ -400,12 +422,25 @@ export class DiscordBot extends DurableObject {
       const view=await this.ctx.storage.get('cqb:view:v1')||{official:'solo',gm:'solo',page:0};
       const path='/channels/1580963685814239405/messages';
       const saved=await this.ctx.storage.get('cqb:message:v1');
-      const payload=this.cqbPayload(data,view);
+      const record=await this.ctx.storage.get('cqb:record:v2');
+      const announced=await this.ctx.storage.get('cqb:announced:v2');
+      const fresh=record&&record.id!==announced;
+      if(fresh){if(record.course==='K02-1')view.official=record.mode;else{view.gm=record.mode;view.course=record.course;view.page=Math.floor(data.courses.filter(c=>c.id!=='K02-1').findIndex(c=>c.id===record.course)/25);}await this.ctx.storage.put('cqb:view:v1',view);}
+      const payload=this.cqbPayload(data,view,record);
+      payload.embeds[0].image={url:'attachment://podium.png'};
+      const png=await this.cqbImage(data,view);
+      if(record)payload.content='<@&1338770019798089749>';else payload.content='';
       let msg=saved?await this.cqbCall(path+'/'+saved.id):null;
       if(!msg){const self=await this.cqbCall('/users/@me');const rows=await this.cqbCall(path+'?limit=100');if(!Array.isArray(rows))throw Error('Salon CQB indisponible');msg=rows.find(m=>m.author?.id===self.id&&m.embeds?.some(e=>e.footer?.text==='INTF Academy • Classements CQB'));}
-      if(!msg)msg=await this.cqbCall(path,'POST',{...payload,nonce:'intf-cqb-board-v1',enforce_nonce:true});
-      else if(force||saved?.payload!==JSON.stringify(payload))msg=await this.cqbCall(path+'/'+msg.id,'PATCH',payload);
+      if(fresh){
+        const nonce=record.id.replace(/-/g,'').slice(0,25);
+        const old=msg;
+        msg=await this.cqbCall(path,'POST',{...payload,allowed_mentions:{parse:[],roles:['1338770019798089749']},nonce,enforce_nonce:true},png);
+        await this.ctx.storage.put({'cqb:announced:v2':record.id,'cqb:message:v1':{id:msg.id,payload:JSON.stringify(payload)},'cqb:cleanup:v2':old&&old.id!==msg.id?old.id:null});
+      }else if(!msg)msg=await this.cqbCall(path,'POST',{...payload,nonce:'intf-cqb-board-v1',enforce_nonce:true},png);
+      else if(force||saved?.payload!==JSON.stringify(payload))msg=await this.cqbCall(path+'/'+msg.id,'PATCH',payload,png);
       await this.ctx.storage.put('cqb:message:v1',{id:msg.id,payload:JSON.stringify(payload)});
+      const cleanup=await this.ctx.storage.get('cqb:cleanup:v2');if(cleanup&&cleanup!==msg.id){await this.cqbCall(path+'/'+cleanup,'DELETE');await this.ctx.storage.delete('cqb:cleanup:v2');}
     }while(this.cqbPending);}finally{this.cqbRunning=false;}
   }
   async cqbInteraction(d){
