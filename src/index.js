@@ -878,7 +878,19 @@ export class ManagementAPI extends WorkerEntrypoint {
     const c=await fetch(API+'/channels/'+x.channel,{headers});if(!c.ok)throw Error('Channel unavailable');const info=await c.json();if(info.guild_id!==GUILD_ID||![0,5].includes(info.type))throw Error('Invalid channel');
     const open=x.status==='open'&&x.starts>Date.now()&&x.count<x.capacity;
     const state=x.status==='cancelled'?'ANNULÉE':x.status==='completed'?'TERMINÉE':x.starts<=Date.now()?'EN COURS':x.count>=x.capacity?'COMPLÈTE':'INSCRIPTIONS OUVERTES';
-    const payload={allowed_mentions:{parse:[]},embeds:[{title:'🎓 INTF ACADEMY — '+state,color:x.status==='cancelled'?0xB71C1C:0xC6A04B,description:'**'+x.school+'**',fields:[{name:'Date et heure',value:'<t:'+Math.floor(x.starts/1000)+':F>',inline:true},{name:'Instructeur',value:'<@'+x.owner+'>',inline:true},{name:'Unité',value:x.unit,inline:true},{name:'Inscriptions',value:'**'+x.count+'/'+x.capacity+'** places occupées\n'+'█'.repeat(Math.min(10,Math.floor(10*x.count/x.capacity)))+'░'.repeat(10-Math.min(10,Math.floor(10*x.count/x.capacity))),inline:false},...(x.note?[{name:'Informations',value:x.note.slice(0,1000)}]:[])],footer:{text:'INTF Academy • Direction de la formation'}}],components:[{type:1,components:[{type:2,style:5,label:open?'Consulter et s’inscrire':'Consulter Academy',url:'https://intf-academy.kelvyndlg.workers.dev/'}]}]};
+    const participants=Array.isArray(x.participants)?x.participants.filter(p=>/^\d{17,20}$/.test(p.member)).slice(0,100):[];
+    const requested=participants.filter(p=>p.requested===1||p.requested===true), spontaneous=participants.filter(p=>!requested.includes(p));
+    const rosterFields=[];
+    for(const [label,people] of [['🟢 Avec demande de formation',requested],['🔵 Sans demande de formation',spontaneous]]){
+      const lines=people.map(p=>'• <@'+p.member+'>');
+      const chunks=[];for(let i=0;i<lines.length;i+=30)chunks.push(lines.slice(i,i+30).join('\n'));
+      if(!chunks.length)chunks.push('Aucun inscrit');
+      chunks.forEach((value,i)=>rosterFields.push({name:label+' ('+people.length+')'+(i?' — suite':''),value,inline:false}));
+    }
+    const filled=Math.min(10,Math.floor(10*x.count/x.capacity));
+    const green=x.count?Math.round(filled*requested.length/x.count):0;
+    const bar='🟩'.repeat(green)+'🟦'.repeat(filled-green)+'⬛'.repeat(10-filled);
+    const payload={allowed_mentions:{parse:[]},embeds:[{title:'🎓 INTF ACADEMY — '+state,color:x.status==='cancelled'?0xB71C1C:0xC6A04B,description:'**'+x.school+'**',fields:[{name:'Date et heure',value:'<t:'+Math.floor(x.starts/1000)+':F>',inline:true},{name:'Instructeur',value:'<@'+x.owner+'>',inline:true},{name:'Unité',value:x.unit,inline:true},{name:'Inscriptions',value:'**'+x.count+'/'+x.capacity+'** places occupées\n'+bar,inline:false},...rosterFields,...(x.note?[{name:'Informations',value:x.note.slice(0,1000)}]:[])],footer:{text:'INTF Academy • Direction de la formation'}}],components:[{type:1,components:[{type:2,style:5,label:open?'Consulter et s’inscrire':'Consulter Academy',url:'https://intf-academy.kelvyndlg.workers.dev/'}]}]};
     const path=API+'/channels/'+x.channel+'/messages';
     let r;if(x.message){if(!/^\d{17,20}$/.test(x.message))throw Error('Invalid message');r=await fetch(path+'/'+x.message,{method:'PATCH',headers,body:JSON.stringify(payload)});if(r.status!==404){if(!r.ok)throw Error('Discord HTTP '+r.status);return {id:(await r.json()).id};}}
     r=await fetch(path,{method:'POST',headers,body:JSON.stringify({...payload,...(!x.message&&open?{content:'<@&1338488434309730316>',allowed_mentions:{parse:[],roles:['1338488434309730316']}}:{}),nonce:x.id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!r.ok)throw Error('Discord HTTP '+r.status);return {id:(await r.json()).id};
