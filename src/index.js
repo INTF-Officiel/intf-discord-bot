@@ -1,3 +1,4 @@
+import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
 import { operationsTick, handleVote, invalidateRoster } from "./operations.js";
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
@@ -339,6 +340,7 @@ export class DiscordBot extends DurableObject {
     }
     await this.academyOfficeTick();
     await this.academyRequestsTick();
+    if (!this.ticketsRunning) { this.ticketsRunning=true; try { await ticketsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF SUPPORT",e.message); } finally { this.ticketsRunning=false; } }
     return { ready: this.ready };
   }
 
@@ -613,7 +615,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (!await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      if (!await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
