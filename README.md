@@ -1,8 +1,10 @@
-# 🎖️ INTF — Discord Bot & Management
+# 🎖️ INTF — Discord Bot, Management & Academy
 
 Bot Discord officiel de l'**International Nations Task Force (INTF)** — communauté Arma Reforger Semi-Milsim / Semi-RP.
 
-**Version V1.12.3 — Management & Military Records**
+**Documentation actualisée — 11 décembre 2026**
+
+Dernière version numérotée documentée : V1.12.3. Les évolutions ultérieures sont présentées ci-dessous sans attribution de numéro de version.
 
 L'objectif du projet est de centraliser la gestion de la communauté dans une infrastructure autonome, personnalisée et immersive.
 
@@ -10,6 +12,8 @@ L'objectif du projet est de centraliser la gestion de la communauté dans une in
 - 🛡️ [INTF Management — Portail du personnel](https://intf-management.kelvyndlg.workers.dev/)
 
 ## 🚀 Organisation du système
+
+L’écosystème INTF s’articule autour de Discord, du portail Management, de l’Academy et du site officiel. Discord assure les notifications et les interactions communautaires ; les interfaces web centralisent les fonctions de gestion.
 
 | Discord | INTF Management |
 |---|---|
@@ -58,6 +62,29 @@ Les deux services partagent les mêmes données persistantes. Discord reste le c
 - Navigation mobile rétractable et commandes adaptées au tactile.
 - Historique nominatif utilisant les surnoms du serveur Discord, avec identifiant de secours si le nom est indisponible.
 - Mise en cache des noms et conservation des identifiants pour la traçabilité.
+
+## 🎓 INTF Academy — Écoles de spécialisation
+
+- Gestion des écoles et formations de spécialisation ALPHA et BRAVO.
+- Organisation des formations par description, prérequis, modules et critères de validation.
+- Suivi des qualifications individuelles et liaison avec les dossiers du personnel.
+- Affichage des intitulés de qualifications sur les fiches publiques, sans afficher inutilement le nom de l’école.
+- Exemples : pilote hélicoptère, breaching et drone (selon les autorisations des unités).
+
+## 🎖️ Gestion du personnel et site officiel
+
+- Administration des grades et qualifications depuis les interfaces de gestion.
+- Synchronisation des informations individuelles avec les fiches RP et la page des membres du site officiel.
+- Gestion des affectations et de la progression du personnel.
+- Création des fiches des nouveaux membres : procédure à finaliser et à vérifier.
+
+## 📝 Briefings et débriefings opérationnels
+
+- Accès aux informations opérationnelles depuis le site officiel et Discord.
+- Espace web dédié aux débriefings, avec authentification Discord et accès selon les rôles autorisés (ALPHA, BRAVO, GM et administration).
+- Publication prévue d’un message permanent donnant accès au débriefing dans un salon Discord dédié.
+- Publication des comptes rendus sur Discord : intégration à vérifier de bout en bout.
+- Adaptation de l’interface aux ordinateurs et téléphones.
 
 ## 🛡️ Centre d'instruction — UNITÉ ZÉRO
 
@@ -145,6 +172,8 @@ Le commandement correspond au Commandant ALPHA et au Master Chief BRAVO. Les aut
 
 ## 📂 Architecture du projet
 
+Structure historique documentée du bot et du portail Management. Les fichiers et services ajoutés pour Academy et les débriefings ne sont pas détaillés ici faute de vérification du code actuel.
+
 | Fichier | Fonction |
 |---|---|
 | `src/index.js` | Bot principal, RH et liaison API Management |
@@ -189,8 +218,9 @@ Le commandement correspond au Commandant ALPHA et au Master Chief BRAVO. Les aut
 | V1.12.1 | Arrêt des fiches de progression Discord et nettoyage ciblé |
 | V1.12.2 | Adaptation mobile du portail |
 | V1.12.3 | Pseudos Discord dans l'historique des évaluations |
+| Évolutions du 11/12/2026 | Academy, qualifications, grades, synchronisation du site et débriefings |
 
-## 📌 État de la version V1.12.3
+## 📌 État des fonctionnalités
 
 | Système | Statut |
 |---|---|
@@ -204,16 +234,19 @@ Le commandement correspond au Commandant ALPHA et au Master Chief BRAVO. Les aut
 | Interface mobile | 🟠 Tests Android/iPhone à réaliser |
 | Historique nominatif | 🟠 À vérifier après déploiement |
 | Connexion de certains membres | 🟠 Diagnostic en cours |
-| Écoles de spécialisation | 🔵 Développement futur |
+| INTF Academy et écoles de spécialisation | 🟢 Déploiement signalé |
+| Grades et qualifications sur le site | 🟠 Synchronisation à vérifier sur toutes les fiches |
+| Débriefing web | 🟠 Déploiement signalé, tests à poursuivre |
+| Message Discord d’accès au débriefing | 🟠 Intégration à confirmer |
 
 ## 🔮 Développements futurs
 
-- Écoles de spécialisation ALPHA et BRAVO et candidatures aux formations.
-- Génération automatique des diplômes et gestion des qualifications.
-- Gestion des promotions, carrières et dossiers militaires des unités.
+- Finalisation des candidatures aux écoles et automatisation du parcours de spécialisation.
+- Génération automatique des diplômes et approfondissement du suivi des qualifications.
+- Extension de la gestion des promotions, carrières et dossiers militaires des unités.
 - Tickets, modération et sanctions.
 - Statistiques avancées du personnel.
-- Synchronisation avec le site officiel INTF.
+- Consolidation de la synchronisation avec le site officiel et automatisation de la création des nouvelles fiches.
 - Centralisation progressive des fonctionnalités des bots externes.
 
 ---
