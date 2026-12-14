@@ -1055,7 +1055,25 @@ export class ManagementAPI extends WorkerEntrypoint {
     if(protectedRoles.length||m.roles.some(x=>['1392437558067073075','1374287046054772827','1338461395443908711','1357259886110572564','1357259820423450694'].includes(x)))throw Error('Membre protégé');
     const roles=[...new Set([...m.roles.filter(x=>!remove.includes(x)),recruit])];
     if([...remove.filter(x=>m.roles.includes(x)),...(!m.roles.includes(recruit)?[recruit]:[])].some(id=>!inv.roles.some(x=>x.id===id&&x.assignable)))throw Error('Hiérarchie Discord incompatible');
-    const q=await fetch(url,{method:'PATCH',headers,body:JSON.stringify({roles,nick:null})});if(!q.ok)throw Error('Discord '+q.status+' '+(await q.text()).slice(0,200));const updated=await q.json();if(!updated.roles.includes(recruit)||remove.some(x=>updated.roles.includes(x))||updated.nick!==null)throw Error('Réinitialisation Discord non confirmée');return {ok:true};
+    // Find only acceptance announcements authored by this bot for this member.
+    const channel=API+'/channels/1338479509145391105/messages';
+    const selfResponse=await fetch(API+'/users/@me',{headers});
+    if(!selfResponse.ok)throw Error('Identification bot Discord '+selfResponse.status);
+    const self=await selfResponse.json();
+    const expected='✅ <@'+member+'>, candidature acceptée ! Bienvenue parmi nous au sein de l’International Nations Task Force. Tu intègres officiellement l’Unité Zéro. 🫡';
+    const matches=[];let before='';let complete=false;
+    for(let page=0;page<20;page++){
+      const history=await fetch(channel+'?limit=100'+(before?'&before='+before:''),{headers});
+      if(!history.ok)throw Error('Lecture annonces Discord '+history.status);
+      const messages=await history.json();
+      for(const msg of messages)if(msg.author?.id===self.id&&msg.content===expected)matches.push(msg.id);
+      if(messages.length<100){complete=true;break;}
+      before=messages[messages.length-1].id;
+    }
+    if(!complete)throw Error('Historique des annonces trop long : suppression manuelle nécessaire avant réinitialisation');
+    const q=await fetch(url,{method:'PATCH',headers,body:JSON.stringify({roles,nick:null})});if(!q.ok)throw Error('Discord '+q.status+' '+(await q.text()).slice(0,200));const updated=await q.json();if(!updated.roles.includes(recruit)||remove.some(x=>updated.roles.includes(x))||updated.nick!==null)throw Error('Réinitialisation Discord non confirmée');
+    for(const id of matches){const deleted=await fetch(channel+'/'+id,{method:'DELETE',headers});if(!deleted.ok&&deleted.status!==404)throw Error('Suppression annonce Discord '+deleted.status+' : relancer la réinitialisation');}
+    return {ok:true,deletedAnnouncements:matches.length};
   }
   async recruitNotify(member,id){
     if(!/^\d{17,20}$/.test(member)||!/^[-a-f0-9]{36}$/.test(id))throw Error('Invalid application');
