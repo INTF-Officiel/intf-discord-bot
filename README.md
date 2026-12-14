@@ -9,7 +9,7 @@ Dernière version numérotée documentée : V1.12.3. Les évolutions ultérieure
 L'objectif du projet est de centraliser la gestion de la communauté dans une infrastructure autonome, personnalisée et immersive.
 
 - 🌐 [Site officiel INTF](https://www.intf-rp-officiel.com/)
-- 🛡️ [INTF Management — Portail du personnel](https://intf-management.kelvyndlg.workers.dev/)
+- 🛡️ [INTF Management — Portail du personnel](https://management.intf-rp-officiel.com/)
 
 ## 🚀 Organisation du système
 
@@ -256,3 +256,12 @@ Structure historique documentée du bot et du portail Management. Les fichiers e
 Développé exclusivement pour l'International Nations Task Force.
 
 © 2026 International Nations Task Force — Tous droits réservés.
+
+
+## Intégration COMMAND — V0.6.7
+Portail central : https://command.intf-rp-officiel.com/
+Les liens des modules utilisent les domaines officiels. Les panneaux permanents sont actualisés sur place. Les anciens messages ponctuels ne sont pas migrés. Les liens Academy avec paramètres peuvent nécessiter de sélectionner à nouveau la rubrique après authentification.
+
+
+## V0.6.7a — COMMAND Integration
+Domaines officiels, boutons COMMAND complémentaires, actualisation des panneaux existants. Les liens dédiés sont conservés pour préserver les destinations. Les anciens messages ponctuels ne sont pas migrés.

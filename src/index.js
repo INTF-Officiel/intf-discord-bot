@@ -263,7 +263,7 @@ export class DiscordBot extends DurableObject {
     try {
       const key = "academy:office:v233";
       const saved = await this.ctx.storage.get(key);
-      if (saved && Date.now() - saved.checked < 3600000) return;
+      if (saved?.linksVersion === 2 && Date.now() - saved.checked < 3600000) return;
       const path = "/channels/1342433102475300887/messages";
       const call = async (path, method = "GET", body) => {
         const r = await fetch(API + path, {method, headers:{Authorization:`Bot ${this.env.DISCORD_TOKEN}`,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
@@ -272,7 +272,7 @@ export class DiscordBot extends DurableObject {
         return r.status === 204 ? true : r.json();
       };
       const marker = "INTF ACADEMY • Direction de la formation";
-      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎖️ INTF ACADEMY — BUREAU DES INSTRUCTEURS",color:0xC6A04B,description:"Bienvenue sur le portail officiel de formation de l’INTF.\n\nInstructeurs titulaires, suppléants et commandement : connectez-vous avec votre compte Discord pour consulter vos écoles et programmes. Vos accès dépendent de vos rôles.\n\nLes sessions, évaluations et rapports seront disponibles progressivement.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"🎓 Accéder à INTF Academy",url:"https://intf-academy.kelvyndlg.workers.dev/"}]}]};
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎖️ INTF ACADEMY — BUREAU DES INSTRUCTEURS",color:0xC6A04B,description:"Bienvenue sur le portail officiel de formation de l’INTF.\n\nInstructeurs titulaires, suppléants et commandement : connectez-vous via INTF COMMAND avec votre compte Discord pour consulter vos écoles et programmes. Vos accès dépendent de vos rôles.\n\nLes sessions, évaluations et rapports seront disponibles progressivement.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"🎓 Accéder à INTF Academy",url:"https://academy.intf-rp-officiel.com/"},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}]};
       const self = await call("/users/@me");
       if (!self?.id) throw Error("Academy bot identity unavailable");
       const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker);
@@ -283,10 +283,10 @@ export class DiscordBot extends DurableObject {
         message = rows.find(own);
       }
       if (!message) message = await call(path,"POST",{...payload,nonce:"academy-office-v233",enforce_nonce:true});
-      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
-      await this.ctx.storage.put(key,{id:message.id,checked:0});
+      else if (!saved || saved.id !== message.id || saved.linksVersion !== 2) message = await call(path+"/"+message.id,"PATCH",payload);
+      await this.ctx.storage.put(key,{id:message.id,checked:0,linksVersion:2});
       if (!message.pinned) await call("/channels/1342433102475300887/pins/"+message.id,"PUT");
-      await this.ctx.storage.put(key,{id:message.id,checked:Date.now()});
+      await this.ctx.storage.put(key,{id:message.id,checked:Date.now(),linksVersion:2});
     } catch (e) { console.error("INTF Academy office",e.message); }
     finally { this.academyOfficeRunning = false; }
   }
@@ -297,7 +297,7 @@ export class DiscordBot extends DurableObject {
     try {
       const key = "academy:requests:v1";
       const saved = await this.ctx.storage.get(key);
-      if (saved && Date.now() - saved.checked < 3600000) return;
+      if (saved?.linksVersion === 2 && Date.now() - saved.checked < 3600000) return;
       const path = "/channels/1580614880652689459/messages";
       const call = async (path, method = "GET", body) => {
         const r = await fetch(API + path, {method, headers:{Authorization:`Bot ${this.env.DISCORD_TOKEN}`,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
@@ -306,7 +306,7 @@ export class DiscordBot extends DurableObject {
         return r.status === 204 ? true : r.json();
       };
       const marker = "INTF ACADEMY • Demandes de formation";
-      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎓 INTF ACADEMY — DEMANDES DE FORMATION",color:0xC6A04B,description:"Demandez une formation non encore validée. Connectez-vous à Academy, rubrique Demandes de formation. Les instructeurs seront avertis dans le salon de leur école.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"Demander une formation",url:"https://intf-academy.kelvyndlg.workers.dev/?page=requests"}]}]};
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"🎓 INTF ACADEMY — DEMANDES DE FORMATION",color:0xC6A04B,description:"Demandez une formation non encore validée. Connectez-vous via INTF COMMAND, puis ouvrez Academy, rubrique Demandes de formation. Les instructeurs seront avertis dans le salon de leur école.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"Demander une formation",url:"https://academy.intf-rp-officiel.com/?page=requests"},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}]};
       const self = await call("/users/@me");
       if (!self?.id) throw Error("Academy bot identity unavailable");
       const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker);
@@ -317,10 +317,10 @@ export class DiscordBot extends DurableObject {
         message = rows.find(own);
       }
       if (!message) message = await call(path,"POST",{...payload,nonce:"academy-requests-v1",enforce_nonce:true});
-      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
-      await this.ctx.storage.put(key,{id:message.id,checked:0});
+      else if (!saved || saved.id !== message.id || saved.linksVersion !== 2) message = await call(path+"/"+message.id,"PATCH",payload);
+      await this.ctx.storage.put(key,{id:message.id,checked:0,linksVersion:2});
       if (!message.pinned) await call("/channels/1580614880652689459/pins/"+message.id,"PUT");
-      await this.ctx.storage.put(key,{id:message.id,checked:Date.now()});
+      await this.ctx.storage.put(key,{id:message.id,checked:Date.now(),linksVersion:2});
     } catch (e) { console.error("INTF Academy office",e.message); }
     finally { this.academyRequestsRunning = false; }
   }
@@ -343,7 +343,7 @@ export class DiscordBot extends DurableObject {
       if (self?.id !== "1579779010953486339") throw Error("Identité du bot inattendue");
       const info = await call(`/channels/${channel}`);
       if (info?.guild_id !== GUILD_ID || ![0,5].includes(info.type)) throw Error("Salon rapports invalide");
-      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"📋 PORTAIL DES RAPPORTS DE MISSION",color:0xD5B36C,description:"**INTERNATIONAL NATIONS TASK FORCE**\n\n**Rapport obligatoire après chaque opération.**\n\nIl appartient au plus haut gradé présent de rédiger le rapport de mission.\n\nMerci de renseigner sérieusement et intégralement les six questions du formulaire afin d’assurer le suivi des opérations.\n\n**🌐 Publication automatique**\nChaque rapport sera publié sur le site officiel INTF ainsi que dans le salon Discord dédié aux rapports de mission.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"📝 Rédiger un rapport de mission",url:"https://intf-rapports.kelvyndlg.workers.dev/"}]}]};
+      const payload = {allowed_mentions:{parse:[]},embeds:[{title:"📋 PORTAIL DES RAPPORTS DE MISSION",color:0xD5B36C,description:"**INTERNATIONAL NATIONS TASK FORCE**\n\n**Rapport obligatoire après chaque opération.**\n\nIl appartient au plus haut gradé présent de rédiger le rapport de mission.\n\nMerci de renseigner sérieusement et intégralement les six questions du formulaire afin d’assurer le suivi des opérations.\n\n**🌐 Publication automatique**\nChaque rapport sera publié sur le site officiel INTF ainsi que dans le salon Discord dédié aux rapports de mission.",footer:{text:marker}}],components:[{type:1,components:[{type:2,style:5,label:"📝 Rédiger un rapport de mission",url:"https://command.intf-rp-officiel.com/module/rapports"},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}]};
       const own = m => m?.author?.id === self.id && m.embeds?.some(e=>e.footer?.text===marker && e.title===payload.embeds[0].title);
       const saved = await this.ctx.storage.get(key);
       let message = saved?.id ? await call(path+"/"+saved.id) : null;
@@ -359,9 +359,9 @@ export class DiscordBot extends DurableObject {
         }
       }
       if (!message) message = await call(path,"POST",{...payload,nonce:"intf-reports-portal-v1",enforce_nonce:true});
-      else if (!saved || saved.id !== message.id) message = await call(path+"/"+message.id,"PATCH",payload);
+      else if (!saved || saved.id !== message.id || saved.linksVersion !== 2) message = await call(path+"/"+message.id,"PATCH",payload);
       if (!message?.id) throw Error("Message portail absent");
-      await this.ctx.storage.put(key,{id:message.id});
+      await this.ctx.storage.put(key,{id:message.id,linksVersion:2});
       if (!message.pinned) await call(`/channels/${channel}/pins/${message.id}`,"PUT");
     } catch (e) { console.error("INTF Rapports portail",e.message); }
     finally { this.reportsPortalRunning = false; }
@@ -411,7 +411,7 @@ export class DiscordBot extends DurableObject {
     const fields=[{name:'━━━━━━━━━━━━━━━━━━━━',value:'🎖️ **01 | CQB OFFICIEL — K02-1**\n`MODE '+mode(view.official)+'`\n\n'+rank('K02-1',view.official).slice(0,850)},{name:'━━━━━━━━━━━━━━━━━━━━',value:'🎯 **02 | CQB — PARCOURS GM**\n`MODE '+mode(view.gm)+'`\n'+(course?'**'+clean(course.name)+'**\n\n'+rank(course.id,view.gm).slice(0,780):'\n*Aucun parcours GM créé.*')}];
     const components=[{type:1,components:[button('official:solo','Officiel • Solo',view.official==='solo'),button('official:team','Officiel • Équipe',view.official==='team')]},{type:1,components:[button('gm:solo','GM • Solo',view.gm==='solo'),button('gm:team','GM • Équipe',view.gm==='team')]}];
     if(gm.length){const page=Math.max(0,Math.min(view.page||0,Math.ceil(gm.length/25)-1));components.push({type:1,components:[{type:3,custom_id:'cqb:course',placeholder:'Choisir un parcours GM',options:gm.slice(page*25,page*25+25).map(c=>({label:c.name.slice(0,100),value:c.id,default:c.id===course?.id}))}]});if(gm.length>25)components.push({type:1,components:[{...button('prev','◀ Parcours',false),disabled:page===0},{...button('next','Parcours ▶',false),disabled:(page+1)*25>=gm.length}]});}
-    components.push({type:1,components:[{type:2,style:5,label:'Accéder à INTF Academy',url:'https://intf-academy.kelvyndlg.workers.dev/?page=cqb'}]});
+    components.push({type:1,components:[{type:2,style:5,label:'Accéder à INTF Academy',url:'https://academy.intf-rp-officiel.com/?page=cqb'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]});
     return {allowed_mentions:{parse:[]},embeds:[{author:{name:'INTF ACADEMY  •  PERFORMANCE CENTER'},title:'🏆  CQB | TABLEAU DES RECORDS',color:0xC6A04B,thumbnail:{url:'https://www.intf-rp-officiel.com/assets/logo-intf.png'},description:'**INTERNATIONAL NATIONS TASK FORCE**\n`CLASSEMENT OFFICIEL • TOP 10`'+(record?'\n\n🔥 **RECORD BATTU — '+clean(record.name)+' / '+mode(record.mode)+'**\n🥇 '+clean(record.holder)+'  ·  `'+chrono(record.ms)+'`':''),fields,footer:{text:'INTF Academy • Classements CQB'}}],components};
   }
   async cqbTick(force=false){
@@ -779,13 +779,13 @@ if (t === "GUILD_MEMBER_REMOVE") {
         if(!Array.isArray(rows)) throw Error('Historique recrutement inaccessible');
         old=rows.find(own);
       }
-      if(!old){
-        const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',color:0xD5B36C,footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit'}]}],allowed_mentions:{parse:[]},nonce:'intf-recruit-portal-v1',enforce_nonce:true};
-        old=await call(path,'POST',payload);
+      if(!old || saved?.linksVersion!==2 || saved?.id!==old.id){
+        const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',color:0xD5B36C,footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://rh.intf-rp-officiel.com/recruit'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}],allowed_mentions:{parse:[]},nonce:'intf-recruit-portal-v1',enforce_nonce:true};
+        if(old){const {nonce,enforce_nonce,...edit}=payload;old=await call(path+'/'+old.id,'PATCH',edit);}else old=await call(path,'POST',payload);
         console.log('Recrutement : portail publié',old.id);
       }
       if(!old?.id) throw Error('Identifiant du portail absent');
-      if(saved?.id!==old.id) await this.ctx.storage.put(key,{id:old.id});
+      if(saved?.id!==old.id || saved?.linksVersion!==2) await this.ctx.storage.put(key,{id:old.id,linksVersion:2});
       await this.ctx.storage.put('recruit:diagnostic',{ok:true,at:new Date().toISOString(),message:old.id});
     } catch(e){console.error('Recrutement : publication impossible',e.message);await this.ctx.storage.put('recruit:diagnostic',{ok:false,at:new Date().toISOString(),error:String(e.message)});}
     finally{this.recruitPortalRunning=false;}
@@ -1079,7 +1079,7 @@ export class ManagementAPI extends WorkerEntrypoint {
     if(!/^\d{17,20}$/.test(member)||!/^[-a-f0-9]{36}$/.test(id))throw Error('Invalid application');
     const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
     const m=await fetch(API+'/guilds/'+GUILD_ID+'/members/'+member,{headers});if(!m.ok||!(await m.json()).roles.includes('1338530901566427217'))throw Error('Recruit required');
-    const res=await fetch(API+'/channels/1366693255080706050/messages',{method:'POST',headers,body:JSON.stringify({content:'@here',embeds:[{title:'📋 NOUVELLE CANDIDATURE',description:'Une nouvelle candidature vient d’être déposée.\n\n**Candidat :** <@'+member+'>\n**Statut :** 🟠 En attente de traitement',color:0xe5a000}],components:[{type:1,components:[{type:2,style:5,label:'Traiter la candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit-admin'}]}],allowed_mentions:{parse:['everyone']},nonce:id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!res.ok)throw Error('Notification Discord '+res.status);return {ok:true};
+    const res=await fetch(API+'/channels/1366693255080706050/messages',{method:'POST',headers,body:JSON.stringify({content:'@here',embeds:[{title:'📋 NOUVELLE CANDIDATURE',description:'Une nouvelle candidature vient d’être déposée.\n\n**Candidat :** <@'+member+'>\n**Statut :** 🟠 En attente de traitement',color:0xe5a000}],components:[{type:1,components:[{type:2,style:5,label:'Traiter la candidature',url:'https://rh.intf-rp-officiel.com/recruit-admin'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}],allowed_mentions:{parse:['everyone']},nonce:id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!res.ok)throw Error('Notification Discord '+res.status);return {ok:true};
   }
   async recruitDecision(actor,input){
     const req=async(path,method='GET',body)=>{const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Discord '+r.status);return r.status===204?null:r.json();};
@@ -1209,7 +1209,7 @@ export class ManagementAPI extends WorkerEntrypoint {
     const filled=Math.min(10,Math.floor(10*x.count/x.capacity));
     const green=x.count?Math.round(filled*requested.length/x.count):0;
     const bar='🟩'.repeat(green)+'🟦'.repeat(filled-green)+'⬛'.repeat(10-filled);
-    const payload={allowed_mentions:{parse:[]},embeds:[{title:'🎓 INTF ACADEMY — '+state,color:x.status==='cancelled'?0xB71C1C:0xC6A04B,description:'**'+x.school+'**',fields:[{name:'Date et heure',value:'<t:'+Math.floor(x.starts/1000)+':F>',inline:true},{name:'Instructeur',value:'<@'+x.owner+'>',inline:true},{name:'Unité',value:x.unit,inline:true},{name:'Inscriptions',value:'**'+x.count+'/'+x.capacity+'** places occupées\n'+bar,inline:false},...rosterFields,...(x.note?[{name:'Informations',value:x.note.slice(0,1000)}]:[])],footer:{text:'INTF Academy • Direction de la formation'}}],components:[{type:1,components:[{type:2,style:5,label:open?'Consulter et s’inscrire':'Consulter Academy',url:'https://intf-academy.kelvyndlg.workers.dev/'}]}]};
+    const payload={allowed_mentions:{parse:[]},embeds:[{title:'🎓 INTF ACADEMY — '+state,color:x.status==='cancelled'?0xB71C1C:0xC6A04B,description:'**'+x.school+'**',fields:[{name:'Date et heure',value:'<t:'+Math.floor(x.starts/1000)+':F>',inline:true},{name:'Instructeur',value:'<@'+x.owner+'>',inline:true},{name:'Unité',value:x.unit,inline:true},{name:'Inscriptions',value:'**'+x.count+'/'+x.capacity+'** places occupées\n'+bar,inline:false},...rosterFields,...(x.note?[{name:'Informations',value:x.note.slice(0,1000)}]:[])],footer:{text:'INTF Academy • Direction de la formation'}}],components:[{type:1,components:[{type:2,style:5,label:open?'Consulter et s’inscrire':'Consulter Academy',url:'https://academy.intf-rp-officiel.com/'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}]};
     const path=API+'/channels/'+x.channel+'/messages';
     let r;if(x.message){if(!/^\d{17,20}$/.test(x.message))throw Error('Invalid message');r=await fetch(path+'/'+x.message,{method:'PATCH',headers,body:JSON.stringify(payload)});if(r.status!==404){if(!r.ok)throw Error('Discord HTTP '+r.status);return {id:(await r.json()).id};}}
     r=await fetch(path,{method:'POST',headers,body:JSON.stringify({...payload,...(!x.message&&open?{content:'<@&1338488434309730316>',allowed_mentions:{parse:[],roles:['1338488434309730316']}}:{}),nonce:x.id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!r.ok)throw Error('Discord HTTP '+r.status);return {id:(await r.json()).id};
@@ -1221,7 +1221,7 @@ export class ManagementAPI extends WorkerEntrypoint {
     const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
     const c=await fetch(API+'/channels/'+channel,{headers});if(!c.ok)throw Error('Channel unavailable');const info=await c.json();if(info.guild_id!==GUILD_ID||![0,5].includes(info.type))throw Error('Invalid channel');
     const ids=Array.isArray(roles)?roles.filter(r=>/^\d{17,20}$/.test(r)&&r!==GUILD_ID).slice(0,20):[];
-    const r=await fetch(API+'/channels/'+channel+'/messages',{method:'POST',headers,body:JSON.stringify({content:ids.map(r=>'<@&'+r+'>').join(' '),allowed_mentions:{parse:[],roles:ids},embeds:[{title:'INTF ACADEMY — Nouvelle demande',description:'Opérateur : <@'+member+'>\nUnité : '+unit+'\nFormation : '+school,color:0xC6A04B}],components:[{type:1,components:[{type:2,style:5,label:'Consulter Academy',url:'https://intf-academy.kelvyndlg.workers.dev/?page=requests'}]}],nonce,enforce_nonce:true})});if(!r.ok)throw Error('Discord HTTP '+r.status);return {ok:true};
+    const r=await fetch(API+'/channels/'+channel+'/messages',{method:'POST',headers,body:JSON.stringify({content:ids.map(r=>'<@&'+r+'>').join(' '),allowed_mentions:{parse:[],roles:ids},embeds:[{title:'INTF ACADEMY — Nouvelle demande',description:'Opérateur : <@'+member+'>\nUnité : '+unit+'\nFormation : '+school,color:0xC6A04B}],components:[{type:1,components:[{type:2,style:5,label:'Consulter Academy',url:'https://academy.intf-rp-officiel.com/?page=requests'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}],nonce,enforce_nonce:true})});if(!r.ok)throw Error('Discord HTTP '+r.status);return {ok:true};
   }
   async academyDirectory(userId) {
     if (typeof userId !== "string" || !/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
