@@ -1002,6 +1002,20 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
+  async rhRoleInventory(actor) {
+    if (!['692422381385416775','340891176578187265'].includes(actor)) throw Error('RH access denied');
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
+    const get=async path=>{const r=await fetch(API+path,{headers});if(!r.ok)throw Error('Discord HTTP '+r.status);return r.json();};
+    const [roles,bot,guild,member]=await Promise.all([
+      get('/guilds/'+GUILD_ID+'/roles'),get('/users/@me'),get('/guilds/'+GUILD_ID),get('/guilds/'+GUILD_ID+'/members/'+actor)
+    ]);
+    if(member.user?.id!==actor)throw Error('RH membership denied');
+    const self=await get('/guilds/'+GUILD_ID+'/members/'+bot.id);
+    const highest=roles.filter(r=>self.roles.includes(r.id)).sort((a,b)=>b.position-a.position || (BigInt(a.id)<BigInt(b.id)?-1:1))[0];
+    return {guildId:GUILD_ID,ownerId:guild.owner_id,roles:roles.map(r=>({id:r.id,name:r.name,color:r.color,position:r.position,managed:r.managed,permissions:r.permissions,assignable:!!highest&&!r.managed&&r.id!==GUILD_ID&&r.position<highest.position}))};
+  }
+
   async academyCqbSync(data){return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).academyCqbSync(data);}
   async academyFormationRole(member, active) {
     if(!/^\d{17,20}$/.test(member)||typeof active!=='boolean')throw Error('Invalid role request');
