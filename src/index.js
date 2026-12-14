@@ -1042,6 +1042,21 @@ export default {
 };
 export class ManagementAPI extends WorkerEntrypoint {
   // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
+  async rhResetRecruit(actor,member){
+    const inv=await this.rhRoleInventory(actor);
+    if(!/^\d{17,20}$/.test(member)||member===actor||member===inv.ownerId)throw Error('Membre protégé');
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
+    const url=API+'/guilds/'+GUILD_ID+'/members/'+member;
+    const r=await fetch(url,{headers});if(!r.ok)throw Error('Discord '+r.status);const m=await r.json();
+    const recruit='1338530901566427217';
+    const remove=['1545044324998185030','1338480305916350464','1549402263934476318','1338770019798089749','1397543024627683328'];
+    if(m.user.bot||(!m.roles.includes(remove[0])&&!m.roles.includes(recruit)))throw Error('Réinitialisation réservée aux U0 et recrues');
+    const protectedRoles=inv.roles.filter(x=>m.roles.includes(x.id)&&!x.managed&&!remove.includes(x.id)&&x.id!==recruit&&(!x.assignable||(BigInt(x.permissions||'0')&8n)!==0n));
+    if(protectedRoles.length||m.roles.some(x=>['1392437558067073075','1374287046054772827','1338461395443908711','1357259886110572564','1357259820423450694'].includes(x)))throw Error('Membre protégé');
+    const roles=[...new Set([...m.roles.filter(x=>!remove.includes(x)),recruit])];
+    if([...remove.filter(x=>m.roles.includes(x)),...(!m.roles.includes(recruit)?[recruit]:[])].some(id=>!inv.roles.some(x=>x.id===id&&x.assignable)))throw Error('Hiérarchie Discord incompatible');
+    const q=await fetch(url,{method:'PATCH',headers,body:JSON.stringify({roles,nick:null})});if(!q.ok)throw Error('Discord '+q.status+' '+(await q.text()).slice(0,200));const updated=await q.json();if(!updated.roles.includes(recruit)||remove.some(x=>updated.roles.includes(x))||updated.nick!==null)throw Error('Réinitialisation Discord non confirmée');return {ok:true};
+  }
   async recruitNotify(member,id){
     if(!/^\d{17,20}$/.test(member)||!/^[-a-f0-9]{36}$/.test(id))throw Error('Invalid application');
     const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
