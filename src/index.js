@@ -1,6 +1,6 @@
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
-import { operationsTick, handleVote, invalidateRoster } from "./operations.js";
+import { operationsTick, handleVote, invalidateRoster, operationsRead } from "./operations.js";
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
@@ -249,6 +249,7 @@ export class DiscordBot extends DurableObject {
     this.retryAt = 0;
   }
 
+  async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
   async managementAdmin(userId,input) { return managementAdmin(this.env,this.ctx.storage,userId,input); }
   async managementDossier(userId,input) { return managementDossier(this.env,this.ctx.storage,userId,input); }
@@ -1248,4 +1249,15 @@ export class ManagementAPI extends WorkerEntrypoint {
     if (typeof userId !== "string" || !/^\d{17,20}$/.test(userId)) throw Error("Invalid user");
     return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).managementSnapshot(userId);
   }
+}
+
+// Private RPC entrypoint; not exposed through public fetch.
+export class OperationsAPI extends WorkerEntrypoint {
+  async publish(o){
+    if(!o||!/^[-a-f0-9]{36}$/.test(o.id)||!['published','closed','cancelled'].includes(o.status)|| (o.discord_id&&!/^\d{17,20}$/.test(o.discord_id)))throw Error('Invalid operation');
+    const content=(`**INTF — ${o.title}**\n${o.day} • ${o.hour} (Paris) • ${o.theater}\nUnités : ${o.units}\n${o.status==='cancelled'?'ANNULÉE':o.status==='closed'?'TERMINÉE':o.context+'\n'+o.objectives}`).slice(0,1850)+'\nhttps://www.intf-rp-officiel.com/operation-en-cours';
+    const r=await fetch('https://discord.com/api/v10/channels/1453070269106094191/messages'+(o.discord_id?'/'+o.discord_id:''),{method:o.discord_id?'PATCH':'POST',headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]},...(!o.discord_id?{nonce:o.id.replace(/-/g,'').slice(0,25),enforce_nonce:true}:{})})});
+    if(!r.ok)throw Error('Discord HTTP '+r.status);return (await r.json()).id;
+  }
+  async votes(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Invalid day');return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).operationsRead(day);}
 }
