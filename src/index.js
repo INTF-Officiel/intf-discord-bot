@@ -459,6 +459,7 @@ export class DiscordBot extends DurableObject {
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
+    await this.recruitPortal();
     if (!this.operationsRunning) {
       this.operationsRunning = true;
       try { await operationsTick(this.env, this.ctx.storage); }
@@ -480,6 +481,7 @@ export class DiscordBot extends DurableObject {
   async alarm() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
+    await this.recruitPortal();
   }
 
   async connect() {
@@ -758,10 +760,31 @@ if (t === "GUILD_MEMBER_REMOVE") {
   }
 
   async recruitPortal(){
-    const path='/channels/1338477984369348628/messages';
-    const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit'}]}],allowed_mentions:{parse:[]}};
-    const rows=await this.cqbCall(path+'?limit=100');const self=await this.cqbCall('/users/@me');const old=rows.find(x=>x.author?.id===self.id&&x.embeds?.some(e=>e.footer?.text==='INTF Recruitment v1'));
-    if(old)await this.cqbCall(path+'/'+old.id,'PATCH',payload);else await this.cqbCall(path,'POST',{...payload,nonce:'intf-recruit-portal-v1',enforce_nonce:true});
+    if(this.recruitPortalRunning || Date.now() < (this.recruitPortalNext || 0)) return;
+    this.recruitPortalRunning=true;
+    this.recruitPortalNext=Date.now()+60000;
+    try {
+      const channel='1338477984369348628', path='/channels/'+channel+'/messages', key='recruit:portal:v1';
+      const info=await this.cqbCall('/channels/'+channel);
+      if(info?.guild_id!==GUILD_ID || ![0,5].includes(info.type)) throw Error('Salon recrutement introuvable ou invalide');
+      const self=await this.cqbCall('/users/@me');
+      const own=m=>m?.author?.id===self.id && m.embeds?.some(e=>e.footer?.text==='INTF Recruitment v1');
+      const saved=await this.ctx.storage.get(key);
+      let old=saved?.id?await this.cqbCall(path+'/'+saved.id):null;
+      if(!own(old)){
+        const rows=await this.cqbCall(path+'?limit=100');
+        if(!Array.isArray(rows)) throw Error('Historique recrutement inaccessible');
+        old=rows.find(own);
+      }
+      if(!old){
+        const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',color:0xD5B36C,footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit'}]}],allowed_mentions:{parse:[]},nonce:'intf-recruit-portal-v1',enforce_nonce:true};
+        old=await this.cqbCall(path,'POST',payload);
+        console.log('Recrutement : portail publié',old.id);
+      }
+      if(!old?.id) throw Error('Identifiant du portail absent');
+      if(saved?.id!==old.id) await this.ctx.storage.put(key,{id:old.id});
+    } catch(e){console.error('Recrutement : publication impossible',e.message);}
+    finally{this.recruitPortalRunning=false;}
   }
   async discordRequest(path, method, body) {
     const response = await fetch(API + path, {
