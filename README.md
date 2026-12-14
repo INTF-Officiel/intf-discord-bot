@@ -1,104 +1,239 @@
-# 🎖️ INTF — Discord Bot, Management & Academy
+# 🎖️ INTF — DISCORD BOT & MANAGEMENT SYSTEM
 
-Bot Discord officiel de l'**International Nations Task Force (INTF)** — communauté Arma Reforger Semi-Milsim / Semi-RP.
+### INTERNATIONAL NATIONS TASK FORCE
+**AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-**Documentation actualisée — 11 décembre 2026**
+![Version](https://img.shields.io/badge/BOT-V0.6.7a-gold)
+![Command](https://img.shields.io/badge/COMMAND-V0.6.7b-gold)
+![Status](https://img.shields.io/badge/STATUS-BETA_OPERATIONAL-green)
+![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020)
+![Hosting](https://img.shields.io/badge/HOSTING-24%2F7-blue)
+![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
-Dernière version numérotée documentée : V1.12.3. Les évolutions ultérieures sont présentées ci-dessous sans attribution de numéro de version.
+**Documentation actualisée — 14 décembre 2026**
 
-L'objectif du projet est de centraliser la gestion de la communauté dans une infrastructure autonome, personnalisée et immersive.
+---
 
-- 🌐 [Site officiel INTF](https://www.intf-rp-officiel.com/)
-- 🛡️ [INTF Management — Portail du personnel](https://management.intf-rp-officiel.com/)
+## 🎯 Présentation
 
-## 🚀 Organisation du système
+INTF Discord Bot est le bot Discord officiel de l'International Nations Task Force (INTF), communauté Semi-Milsim / Semi-RP évoluant sur Arma Reforger.
 
-L’écosystème INTF s’articule autour de Discord, du portail Management, de l’Academy et du site officiel. Discord assure les notifications et les interactions communautaires ; les interfaces web centralisent les fonctions de gestion.
+Développé exclusivement pour les besoins de l'organisation, il assure l'automatisation des communications, du recrutement, de l'instruction et de la gestion opérationnelle.
 
-| Discord | INTF Management |
+Le bot constitue le lien entre le serveur Discord, le site Internet officiel et les différents services de management de l'INTF.
+
+Depuis l'intégration d'INTF COMMAND, l'écosystème repose sur une authentification centralisée et une distribution des accès selon les rôles et habilitations de chaque membre.
+
+**Un seul bot. Une infrastructure unifiée. Un seul commandement.**
+
+---
+
+## 🌐 Accès officiels
+
+| Service | Adresse |
 |---|---|
-| Accueil et départs | Gestion des dossiers U0 |
-| Briefings et votes opérationnels | Évaluations et observations |
-| Annonces et rappels | Programmation des formations |
-| Inscriptions aux entraînements | Validation des présences |
-| Rapports militaires | Historique, archives et décisions |
+| 🛡️ INTF COMMAND | [command.intf-rp-officiel.com](https://command.intf-rp-officiel.com/) |
+| 🌍 Site Internet | [www.intf-rp-officiel.com](https://www.intf-rp-officiel.com/) |
+| 👥 Ressources humaines | [rh.intf-rp-officiel.com](https://rh.intf-rp-officiel.com/) |
+| 🎓 Academy | [academy.intf-rp-officiel.com](https://academy.intf-rp-officiel.com/) |
+| 🪖 Management U0 | [management.intf-rp-officiel.com](https://management.intf-rp-officiel.com/) |
+| 📋 Rapports | [rapports.intf-rp-officiel.com](https://rapports.intf-rp-officiel.com/) |
 
-Les deux services partagent les mêmes données persistantes. Discord reste le canal de communication ; le portail web centralise la gestion.
+INTF COMMAND constitue le point d'entrée principal des services internes.
+
+Les rapports opérationnels sont également accessibles directement depuis COMMAND :
+
+[Accéder au registre des rapports](https://command.intf-rp-officiel.com/rapports)
+
+---
+
+## 🏛️ Architecture générale
+
+L'écosystème INTF repose sur plusieurs services indépendants, connectés entre eux.
+
+```mermaid
+flowchart TD
+    A[Serveur Discord INTF] <--> B[INTF Discord Bot]
+    A --> C[Discord OAuth2]
+    C --> D[INTF COMMAND]
+    D --> E[INTF RH]
+    D --> F[INTF Academy]
+    D --> G[Management U0]
+    D --> H[INTF Rapports]
+    D -. Intégration future .-> I[INTF Operations]
+    B <--> E
+    B <--> F
+    B <--> G
+    B <--> H
+    E --> J[Site officiel INTF]
+    F --> J
+```
+
+### Répartition des responsabilités
+
+| Discord Bot | INTF COMMAND |
+|---|---|
+| Accueil des membres | Authentification centralisée |
+| Attribution des rôles | Distribution des accès |
+| Notifications | Tableau de bord |
+| Messages permanents | Accès aux services |
+| Sondages opérationnels | Identification RP |
+| Rappels automatiques | Gestion des sessions |
+| Publications des rapports | Contrôle des permissions |
+| Interactions communautaires | Navigation entre les modules |
+
+Les différents services conservent leurs propres responsabilités et leurs données persistantes.
+
+---
 
 ## 👥 Ressources humaines
 
-- Accueil automatique des nouveaux membres et attribution du rôle de recrutement.
-- Visuels personnalisés avec avatar et pseudonyme.
-- Notification automatique des départs.
+**Statut : 🟢 Opérationnel**
+
+### Accueil des membres
+
+- Détection automatique des nouveaux membres.
+- Attribution du rôle de recrutement.
+- Publication d'un message de bienvenue.
+- Génération d'un visuel personnalisé.
+- Intégration de l'avatar Discord.
+- Affichage du pseudonyme.
 - Identité graphique militaire INTF.
+
+### Départs
+
+- Détection automatique des départs.
+- Publication d'un message personnalisé.
+- Conservation des informations historiques selon les procédures RH.
+
+### Recrutement
+
+- Accès au portail de candidature.
+- Publication des nouvelles candidatures.
+- Notifications aux responsables habilités.
+- Traitement des candidatures.
+- Acceptation ou refus.
+- Identification du responsable de validation.
+- Archivage des candidatures.
+- Création automatisée des fiches individuelles après validation.
+- Synchronisation avec les services RH.
+
+### Gestion du personnel
+
+Le portail INTF RH permet aux personnels habilités de gérer :
+
+- Identités RP.
+- Matricules.
+- Portraits officiels.
+- Grades et promotions.
+- Rétrogradations.
+- Affectations aux unités.
+- Transferts.
+- Absences.
+- Départs.
+- Discipline.
+- Historique des carrières.
+- Archivage des dossiers.
+- Traçabilité des décisions.
+
+Les décisions sensibles restent soumises aux habilitations et aux validations humaines prévues par le service RH.
+
+---
 
 ## ⚔️ Gestion opérationnelle
 
-- Publication du planning hebdomadaire le lundi à 08h00 (heure de Paris).
-- Opérations majeures LORE le mercredi et opérations secondaires selon le planning.
-- Inscriptions interactives : Disponible, Absent, Incertain.
-- Salle de briefing immersive avec écran géant dynamique.
-- Répartition GM, ALPHA, BRAVO et U0 ; prise en compte de la double appartenance des GM sans double comptage du total.
-- Actualisation des effectifs après chaque vote et affichage nominatif des absents et incertains.
-- Confirmation ou annulation selon la disponibilité des GM.
-- Statistiques mensuelles des disponibilités.
+**Statut : 🟢 Opérationnel via Discord**
+
+Le bot assure actuellement la planification hebdomadaire et la gestion des disponibilités opérationnelles.
+
+### Planning hebdomadaire
+
+- Publication automatique le lundi à 08h00.
+- Planning du lundi au dimanche.
+- Opération principale LORE le mercredi.
+- Opérations secondaires selon les besoins.
+- Sessions LORE complémentaires.
+- Actualisation dynamique des inscriptions.
+- Identification des jours sans opération.
+
+### Inscriptions interactives
+
+Trois choix sont proposés aux membres :
+
+- 🟢 Disponible
+- 🔴 Absent
+- 🟠 Incertain
+
+Les inscriptions sont réparties entre :
+
+- Game Masters.
+- Unité ALPHA.
+- Unité BRAVO.
+- Unité ZÉRO — U0.
+
+Les Game Masters peuvent apparaître dans leur unité respective sans être comptabilisés deux fois dans l'effectif total.
+
+### Briefing opérationnel
+
+- Salle de briefing immersive.
+- Écran géant dynamique.
+- Affichage des effectifs.
+- Actualisation après chaque vote.
+- Affichage nominatif des absents.
+- Affichage nominatif des membres incertains.
+- Boutons interactifs.
+- Visuels adaptés au contenu.
+- Confirmation ou annulation selon les disponibilités des Game Masters.
 
 ### Cycle opérationnel
 
-| Heure (Paris) | Action |
+Toutes les heures sont exprimées selon le fuseau Europe/Paris.
+
+| Heure | Action |
 |---|---|
-| 12h00 | Rappel des disponibilités au personnel INTF, même en cas d'indisponibilité |
+| Lundi — 08h00 | Publication du planning hebdomadaire |
+| 12h00 | Rappel des disponibilités |
 | 17h00 | Rappel aux Game Masters |
-| 18h00 | Confirmation ou annulation selon les règles de disponibilité GM |
-| 20h30 | Rappel aux inscrits pour les opérations maintenues |
+| 18h00 | Confirmation ou annulation de l'opération |
+| 20h30 | Rappel aux participants inscrits |
 | 21h00 | Début prévu et clôture des inscriptions |
 
-## 🖥️ INTF Management
+### Statistiques
 
-- Authentification Discord OAuth2 et contrôle des rôles.
-- Tableau de bord militaire noir et or.
-- Espace instructeurs, commandement et consultation individuelle U0.
-- Interface responsive pour téléphone et tablette, avec conservation du design ordinateur sur grand écran.
-- Navigation mobile rétractable et commandes adaptées au tactile.
-- Historique nominatif utilisant les surnoms du serveur Discord, avec identifiant de secours si le nom est indisponible.
-- Mise en cache des noms et conservation des identifiants pour la traçabilité.
+- Suivi mensuel des disponibilités.
+- Historique des inscriptions.
+- Répartition des participants par unité.
+- Suivi de la présence des Game Masters.
 
-## 🎓 INTF Academy — Écoles de spécialisation
+L'intégration de ces fonctionnalités dans un module web INTF Operations est prévue dans une prochaine version.
 
-- Gestion des écoles et formations de spécialisation ALPHA et BRAVO.
-- Organisation des formations par description, prérequis, modules et critères de validation.
-- Suivi des qualifications individuelles et liaison avec les dossiers du personnel.
-- Affichage des intitulés de qualifications sur les fiches publiques, sans afficher inutilement le nom de l’école.
-- Exemples : pilote hélicoptère, breaching et drone (selon les autorisations des unités).
+---
 
-## 🎖️ Gestion du personnel et site officiel
+## 🪖 Centre d'instruction — UNITÉ ZÉRO
 
-- Administration des grades et qualifications depuis les interfaces de gestion.
-- Synchronisation des informations individuelles avec les fiches RP et la page des membres du site officiel.
-- Gestion des affectations et de la progression du personnel.
-- Création des fiches des nouveaux membres : procédure à finaliser et à vérifier.
+**Statut : 🟢 Opérationnel**
 
-## 📝 Briefings et débriefings opérationnels
+Le centre d'instruction assure le suivi des recrues jusqu'à leur intégration au sein des unités opérationnelles.
 
-- Accès aux informations opérationnelles depuis le site officiel et Discord.
-- Espace web dédié aux débriefings, avec authentification Discord et accès selon les rôles autorisés (ALPHA, BRAVO, GM et administration).
-- Publication prévue d’un message permanent donnant accès au débriefing dans un salon Discord dédié.
-- Publication des comptes rendus sur Discord : intégration à vérifier de bout en bout.
-- Adaptation de l’interface aux ordinateurs et téléphones.
+La gestion est centralisée dans INTF Management, tandis que Discord assure les notifications et les publications nécessaires.
 
-## 🛡️ Centre d'instruction — UNITÉ ZÉRO
+### Dossiers individuels
 
-- Création et rattachement des dossiers individuels au forum U0, avec protection contre les doublons.
-- Suivi de l'identité RP, du statut et de la progression par bloc.
-- Évaluations A / O / E / NE et observations des instructeurs.
-- Historique individuel et synthèse finale.
-- Clôture des blocs et rapports militaires d'évaluation générés sur Discord.
-- Décisions finales réservées au Commandant ALPHA ou au Master Chief BRAVO.
-- Archivage et restauration des dossiers par le commandement.
-- Gestion exclusivement depuis INTF Management ; le bureau Discord redirige vers le portail.
-- Suppression des publications automatiques de progression sur Discord. Nettoyage prudent des anciennes fiches identifiées, sans suppression des rapports ni des messages historiques ; les fils archivés ou verrouillés sont préservés.
+- Création des dossiers U0.
+- Rattachement au forum Discord.
+- Protection contre les doublons.
+- Identification RP.
+- Suivi du statut.
+- Progression individuelle.
+- Évaluations par compétence.
+- Observations des instructeurs.
+- Historique des évaluations.
+- Synthèse finale.
+- Archivage et restauration.
+- Consultation individuelle sécurisée.
 
-### 📚 Programme d'instruction
+### Programme d'instruction
 
 | Bloc | Intitulé | Compétences |
 |---|---|---:|
@@ -109,9 +244,9 @@ Les deux services partagent les mêmes données persistantes. Discord reste le c
 | 05 | SERE Zéro | 8 |
 | 06 | Test d'autonomie | 12 |
 | 07 | Synthèse finale | 7 |
-| | **Total** | **68** |
+| | **TOTAL** | **68** |
 
-### 📊 Système d'évaluation
+### Système d'évaluation
 
 | Niveau | Signification | Valeur |
 |---|---|---:|
@@ -120,85 +255,432 @@ Les deux services partagent les mêmes données persistantes. Discord reste le c
 | 🟠 E | En apprentissage | 50 |
 | ⚪ NE | Non évalué | Exclu du score |
 
-- **Progression** : proportion des compétences évaluées sur le total.
-- **Score** : moyenne des valeurs des compétences évaluées.
-- Seuil d'acquisition d'un bloc : 75/100, avec toutes ses compétences évaluées avant clôture.
-- Rapports graphiques militaires avec score, résultats détaillés et observations.
+### Calcul des résultats
 
-### 🗃️ Importation des anciens dossiers U0
+- Progression : proportion des compétences évaluées sur le total.
+- Score : moyenne des compétences évaluées.
+- Seuil d'acquisition d'un bloc : 75/100.
+- Toutes les compétences doivent être évaluées avant la clôture du bloc.
+- Génération de rapports militaires avec résultats et observations.
 
-- Import réservé au commandement à partir de l'identifiant Discord du membre et du post du forum.
-- Analyse des données historiques et aperçu avant confirmation.
-- Conservation des résultats historiques distinctement des scores recalculés.
-- Import dans les archives, y compris pour les anciens membres U0 ayant changé de rôle.
-- Conservation des messages d'origine et des liens vers les pièces jointes ; les informations uniquement présentes dans les images nécessitent une vérification manuelle.
+Les décisions finales du cursus sont réservées au Commandant ALPHA ou au Master Chief BRAVO, conformément aux habilitations prévues.
 
-## 📅 Gestion des entraînements
+### Protection des évaluations
 
-- Programmation individuelle ou collective depuis INTF Management.
-- Sélection des candidats, module, date, heure, durée et objectifs pédagogiques.
+Les recrues peuvent consulter leur propre progression, mais ne peuvent pas :
+
+- Modifier leurs notes.
+- Modifier leurs observations.
+- Valider leurs compétences.
+- Clôturer leurs blocs.
+- Modifier les dossiers des autres membres.
+- Prononcer leur propre validation finale.
+
+Les contrôles sont appliqués côté serveur.
+
+### Importation des anciens dossiers
+
+- Import réservé au commandement.
+- Identification par identifiant Discord.
+- Analyse des anciens posts du forum.
+- Aperçu avant confirmation.
+- Conservation des résultats historiques.
+- Distinction entre résultats historiques et scores recalculés.
+- Importation des anciens membres U0.
+- Conservation des messages d'origine.
+- Conservation des liens vers les pièces jointes.
+
+Les informations présentes uniquement dans les images nécessitent une vérification manuelle.
+
+### Gestion des anciennes publications
+
+Les publications automatiques de progression sur Discord ont été remplacées par la consultation depuis le portail Management.
+
+Le nettoyage des anciennes fiches est ciblé afin de préserver les rapports, les messages historiques et les fils archivés ou verrouillés.
+
+---
+
+## 📅 Gestion des entraînements U0
+
+**Statut : 🟢 Fonctionnel — validation continue**
+
+### Programmation
+
+- Création d'entraînements individuels.
+- Création d'entraînements collectifs.
+- Sélection des candidats.
+- Sélection du module.
+- Date et heure.
+- Durée.
+- Objectifs pédagogiques.
 - Identification de l'instructeur responsable.
-- Publication automatique dans le salon Formation U0 avec visuel militaire.
-- Notification du rôle @U0 ou des candidats concernés.
-- Votes interactifs sur Discord et actualisation des participants.
-- Rappels H-24 et H-30 minutes.
-- Modification, annulation et validation des présences réelles depuis le portail.
-- Fonctionnement indépendant des événements natifs Discord.
+
+### Automatisation Discord
+
+- Publication dans le salon Formation U0.
+- Génération d'un visuel militaire.
+- Notification du rôle U0 ou des candidats concernés.
+- Votes interactifs.
+- Actualisation des participants.
+- Rappel H-24.
+- Rappel H-30 minutes.
+
+### Administration
+
+- Modification des entraînements.
+- Annulation des sessions.
+- Validation des présences réelles.
+- Suivi des participants.
+
+Le système fonctionne indépendamment des événements natifs Discord.
+
+---
+
+## 🎓 INTF ACADEMY
+
+**Statut : 🟢 Opérationnel**
+
+INTF Academy assure la gestion des formations et spécialisations des opérateurs ALPHA et BRAVO.
+
+### Gestion des écoles
+
+- Création des écoles.
+- Description des formations.
+- Définition des prérequis.
+- Modules pédagogiques.
+- Critères de validation.
+- Gestion des instructeurs titulaires.
+- Gestion des instructeurs suppléants.
+- Restrictions selon les unités.
+- Gestion des habilitations.
+
+### Gestion des formations
+
+- Demandes individuelles.
+- Notifications aux instructeurs.
+- Organisation des sessions.
+- Inscriptions.
+- Évaluations.
+- Validation des compétences.
+- Attribution des qualifications.
+- Suivi des certifications.
+- Historique individuel.
+- Synchronisation avec les profils RP.
+
+### Exemples de spécialisations
+
+- Pilote hélicoptère.
+- Pilote avion.
+- Breaching.
+- Tireur de précision.
+- Gunner.
+- Génie.
+- Drone, selon les restrictions d'unité.
+- Médecin opérationnel.
+
+Les qualifications affichées sur le site officiel utilisent leur intitulé, sans afficher inutilement le nom de l'école.
+
+### Classements CQB
+
+- Classements individuels.
+- Classements collectifs.
+- Enregistrement des performances.
+- Suivi des records.
+
+### Permissions Academy
+
+Un opérateur peut demander une formation sans disposer des droits d'un instructeur.
+
+Les évaluations, validations et modifications des écoles sont réservées aux personnels habilités.
+
+L'authentification centralisée par COMMAND ne supprime pas les restrictions propres à Academy.
+
+---
+
+## 📋 Rapports opérationnels
+
+**Statut : 🟢 Opérationnel**
+
+Le système de rapports est intégré à INTF COMMAND.
+
+### Fonctionnalités
+
+- Rédaction des comptes rendus.
+- Création de brouillons.
+- Identification des auteurs.
+- Enregistrement des informations de mission.
+- Consultation des rapports autorisés.
+- Publication sur Discord.
+- Historique des rapports.
+- Archivage.
+- Consultation des rapports publiés.
+- Gestion des permissions de rédaction.
+- Administration réservée aux personnels habilités.
+
+### Intégration Discord
+
+Le bot prévoit un panneau permanent permettant d'accéder au registre des rapports.
+
+Les rapports peuvent être publiés dans les salons Discord dédiés selon les procédures existantes.
+
+L'actualisation du panneau permanent reste à confirmer après le dernier déploiement.
+
+---
+
+## 🌍 Synchronisation avec le site officiel
+
+Les différents services de management assurent la liaison avec les fiches publiques du site Internet INTF.
+
+### Informations synchronisées
+
+- Identité RP.
+- Portrait officiel.
+- Matricule.
+- Grade.
+- Unité.
+- Affectation.
+- Qualifications.
+- Spécialisations.
+
+La création automatisée des nouvelles fiches individuelles est intégrée au parcours de recrutement.
+
+Les dossiers administratifs privés et les évaluations internes ne sont pas destinés à être publiés sur le site officiel.
+
+La cohérence de la synchronisation sur l'ensemble des fiches reste à surveiller.
+
+---
+
+## 🛡️ Intégration INTF COMMAND
+
+**Version COMMAND : V0.6.7b**
+
+Depuis la V0.6.7, COMMAND constitue le point central d'authentification de l'organisation.
+
+### Fonctionnement
+
+1. Le membre ouvre COMMAND ou un lien vers un service.
+2. Il s'authentifie via Discord.
+3. COMMAND vérifie son identité.
+4. Les rôles Discord sont analysés.
+5. Les modules autorisés sont identifiés.
+6. Une autorisation sécurisée est transmise au service.
+7. Le service applique ses propres restrictions internes.
+
+Cette architecture réduit les authentifications répétitives et les sollicitations de l'API Discord.
+
+### Services intégrés
+
+| Service | Intégration COMMAND |
+|---|---|
+| RH | 🟢 Disponible |
+| Recrutement | 🟢 Disponible |
+| Academy | 🟢 Disponible |
+| Management U0 | 🟢 Disponible |
+| Rapports | 🟢 Disponible |
+| Opérations | 🟡 À venir |
+
+### Diagnostic des permissions
+
+[Ouvrir le diagnostic COMMAND](https://command.intf-rp-officiel.com/diagnostic-acces)
+
+Le diagnostic permet de consulter les rôles reconnus et les autorisations du compte connecté.
+
+---
+
+## 🤖 Panneaux permanents Discord
+
+**Version du bot : V0.6.7a — COMMAND Integration**
+
+Les salons spécialisés sont conservés afin de préserver l'organisation du serveur Discord.
+
+| Panneau | Destination |
+|---|---|
+| Bureau des instructeurs | INTF Academy |
+| Demandes de formation | Academy — Demandes |
+| Inscriptions aux formations | INTF Academy |
+| Classements CQB | Academy — CQB |
+| Bureau des instructeurs U0 | INTF Management |
+| Dossiers individuels U0 | INTF Management |
+| Rapports opérationnels | COMMAND — Rapports |
+| Déposer une candidature | INTF RH |
+| Administration du recrutement | INTF RH |
+
+### Évolutions de la V0.6.7a
+
+- Intégration des domaines officiels.
+- Remplacement des anciennes adresses Workers dans les liens concernés.
+- Ajout des boutons INTF COMMAND.
+- Conservation des liens spécialisés.
+- Actualisation prévue des panneaux existants.
+- Préservation des salons et de leur organisation.
+- Préservation des fonctionnalités opérationnelles.
+
+### État actuel
+
+Le bot V0.6.7a est déployé.
+
+L'actualisation automatique des messages permanents reste à finaliser et à vérifier en production.
+
+Les anciens messages ponctuels ne sont pas automatiquement migrés. Certains liens Academy avec paramètres peuvent nécessiter de sélectionner à nouveau la rubrique après authentification.
+
+---
 
 ## 🔐 Hiérarchie et autorisations
 
-| Fonctionnalité | U0 | ALPHA / BRAVO | Commandement |
-|---|:---:|:---:|:---:|
-| Consultation de son propre dossier | ✅ | — | — |
-| Inscription aux entraînements U0 | ✅ | — | — |
-| Gestion des dossiers | ❌ | ✅ | ✅ |
-| Évaluations et observations | ❌ | ✅ | ✅ |
-| Programmation et présences | ❌ | ✅ | ✅ |
-| Décisions finales du cursus | ❌ | ❌ | ✅ |
-| Import historique et archivage | ❌ | ❌ | ✅ |
+La sécurité repose sur les rôles Discord, l'authentification COMMAND et les restrictions propres à chaque service.
 
-Le commandement correspond au Commandant ALPHA et au Master Chief BRAVO. Les autorisations sont vérifiées selon les rôles Discord, côté serveur.
+| Fonctionnalité | U0 | Opérateur | Instructeur habilité | Commandement habilité |
+|---|:---:|:---:|:---:|:---:|
+| Accès COMMAND | ✅ | ✅ | ✅ | ✅ |
+| Consultation du dossier personnel | Selon droits | Selon droits | Selon droits | Selon droits |
+| Inscription aux entraînements U0 | ✅ | — | Selon droits | Selon droits |
+| Demande de formation Academy | ❌ | ✅ | ✅ | Selon droits |
+| Rédaction des rapports | ❌ | Selon droits | Selon droits | Selon droits |
+| Modification des notes U0 | ❌ | ❌ | Selon droits | Selon droits |
+| Évaluations des formations | ❌ | ❌ | Selon droits | Selon droits |
+| Gestion des écoles | ❌ | ❌ | Selon droits | Selon droits |
+| Programmation des entraînements | ❌ | ❌ | Selon droits | Selon droits |
+| Décisions finales U0 | ❌ | ❌ | ❌ | Selon habilitation |
+| Importation historique U0 | ❌ | ❌ | ❌ | Selon habilitation |
+| Archivage administratif | ❌ | ❌ | ❌ | Selon habilitation |
+
+Cette matrice présente les principes généraux d'autorisation. Les droits effectifs dépendent des rôles et des habilitations spécifiques.
+
+L'accès à un module ne donne pas automatiquement le droit de modifier ses données.
+
+Les permissions RH font l'objet de restrictions administratives distinctes.
+
+---
 
 ## ⚙️ Infrastructure technique
 
-- Deux Cloudflare Workers : `intf-discord-bot` et `intf-management`.
-- Liaison interne Service Binding `INTF_BOT` vers l'API du bot.
-- Stockage persistant via Durable Objects, sans duplication de la base de données.
-- Connexion Discord Gateway, reconnexion automatique, tâches Cron et alarmes.
-- Génération graphique dynamique via Resvg WASM.
-- Gestion des limitations API Discord et mise en cache.
-- Déploiement automatique du bot depuis GitHub ; déploiement du portail via Cloudflare.
-- Aucun ordinateur dédié nécessaire.
+L'écosystème fonctionne entièrement dans le cloud, sans nécessiter d'ordinateur dédié.
 
-## 📂 Architecture du projet
+### Technologies
 
-Structure historique documentée du bot et du portail Management. Les fichiers et services ajoutés pour Academy et les débriefings ne sont pas détaillés ici faute de vérification du code actuel.
+- Cloudflare Workers.
+- Cloudflare Workers Builds.
+- Cloudflare Durable Objects.
+- Cloudflare D1.
+- Cloudflare KV.
+- Cloudflare Service Bindings.
+- Cloudflare Cron Triggers.
+- Discord Gateway.
+- Discord API.
+- Discord OAuth2.
+- Discord Webhooks.
+- Single Sign-On.
+- JavaScript.
+- HTML5.
+- CSS3.
+- Resvg WASM.
+- GitHub.
+- Wrangler.
+
+### Services principaux
+
+| Service | Responsabilité |
+|---|---|
+| intf-discord-bot | Automatisations Discord |
+| intf-command | Authentification centralisée |
+| INTF RH | Gestion du personnel |
+| INTF Academy | Formations et qualifications |
+| intf-management | Instruction U0 |
+| intf-rapports | Rapports opérationnels |
+| INTF Website | Présentation et fiches publiques |
+
+### Fonctionnement autonome
+
+- Connexion persistante à Discord Gateway.
+- Reconnexion automatique.
+- Gestion des alarmes.
+- Tâches planifiées.
+- Stockage persistant.
+- Génération graphique dynamique.
+- Gestion des limitations API Discord.
+- Mise en cache des informations.
+- Conservation des données lors des déploiements.
+
+---
+
+## 📂 Architecture du dépôt
+
+Structure historique principale du bot :
 
 | Fichier | Fonction |
 |---|---|
-| `src/index.js` | Bot principal, RH et liaison API Management |
+| `src/index.js` | Bot principal, RH et interfaces de communication |
 | `src/operations.js` | Opérations, votes et rappels |
-| `src/training.js` | Instruction, entraînements, évaluations et archives |
+| `src/training.js` | Instruction, entraînements et évaluations |
 | `src/render-init.js` | Initialisation graphique |
-| `welcome.png` / `leave.png` | Visuels RH |
-| `briefing.png` | Salle de briefing |
+| `welcome.png` | Visuel de bienvenue |
+| `leave.png` | Visuel de départ |
+| `briefing.png` | Salle de briefing opérationnel |
 | `training.png` | Visuel des entraînements |
 | `intf-logo.png` | Logo officiel |
 | `BarlowCondensed-Bold.ttf` | Police graphique |
-| `wrangler.toml` | Configuration du bot Cloudflare |
+| `wrangler.toml` | Configuration Cloudflare |
 | `package.json` | Dépendances |
 | `README.md` | Documentation |
-| `worker.js` (Worker séparé) | Portail INTF Management et authentification |
 
-## 🔒 Sécurité
+Les autres services web disposent de leurs propres dépôts et configurations.
 
-- Token Discord et secret OAuth2 stockés dans Cloudflare Secrets, jamais dans le dépôt public.
-- Authentification OAuth2, cookies de session sécurisés et contrôle des origines des requêtes d'écriture.
-- Vérification des rôles et restriction des actions administratives.
-- Conservation des données lors des déploiements et protection contre les doublons.
-- Ne jamais publier les secrets ni les données individuelles des candidats dans le dépôt GitHub.
+Cette liste présente les principaux fichiers historiquement documentés et ne constitue pas un inventaire exhaustif du dépôt actuel.
+
+---
+
+## 🚀 Déploiement
+
+Le bot est déployé automatiquement depuis GitHub vers Cloudflare Workers.
+
+### Déploiement manuel
+
+```bash
+npx wrangler deploy
+```
+
+### Configuration et stockage
+
+- Conservation des secrets Discord.
+- Conservation des identifiants des salons.
+- Conservation des identifiants des rôles.
+- Conservation des Durable Objects.
+- Conservation des bindings existants.
+- Conservation des données persistantes.
+- Utilisation des domaines officiels.
+
+Le Service Binding historique `INTF_BOT` permet la communication entre le portail Management et le bot.
+
+Les configurations propres à chaque Worker doivent être conservées lors des mises à jour.
+
+---
+
+## 🔒 Sécurité et confidentialité
+
+- Token Discord stocké dans Cloudflare Secrets.
+- Secrets OAuth2 protégés.
+- Secret SSO partagé protégé.
+- Authentification centralisée via COMMAND.
+- Cookies de session sécurisés.
+- Autorisations limitées dans le temps.
+- Contrôle des origines des requêtes d'écriture.
+- Vérification des rôles côté serveur.
+- Protection des actions administratives.
+- Protection des évaluations individuelles.
+- Conservation des historiques.
+- Protection contre les doublons.
+
+Aucun secret, token ou dossier administratif privé ne doit être publié dans les dépôts GitHub.
+
+La révocation immédiate de toutes les sessions lors d'une déconnexion générale reste à finaliser.
+
+Les tests fonctionnels réalisés ne constituent pas un audit de sécurité exhaustif.
+
+---
 
 ## 📜 Historique des versions
+
+### Historique initial du bot Discord
 
 | Version | Évolution principale |
 |---|---|
@@ -207,61 +689,165 @@ Structure historique documentée du bot et du portail Management. Les fichiers e
 | V1.2 | Gestion des départs |
 | V1.3 | Planning opérationnel |
 | V1.4 | Votes interactifs et répartition des unités |
-| V1.5 à V1.5.7 | Briefing militaire dynamique et immersif |
-| V1.6 à V1.6.1 | Centre d'instruction et dossiers U0 |
+| V1.5 à V1.5.7 | Briefing militaire dynamique |
+| V1.6 à V1.6.1 | Centre d'instruction U0 |
 | V1.6.2 | Gestion des entraînements |
-| V1.7 à V1.8.1 | Portail Management, authentification et consultation |
-| V1.9 à V1.9.1 | Évaluations depuis le portail et rapports Discord |
+| V1.7 à V1.8.1 | Portail Management et authentification |
+| V1.9 à V1.9.1 | Évaluations web et rapports Discord |
 | V1.10 à V1.10.1 | Évolutions de la gestion web |
-| V1.11 à V1.11.3 | Centralisation web, rapports militaires et ajustements des rappels |
+| V1.11 à V1.11.3 | Centralisation web et rappels |
 | V1.12 | Importation des anciens dossiers U0 |
-| V1.12.1 | Arrêt des fiches de progression Discord et nettoyage ciblé |
-| V1.12.2 | Adaptation mobile du portail |
-| V1.12.3 | Pseudos Discord dans l'historique des évaluations |
-| Évolutions du 11/12/2026 | Academy, qualifications, grades, synchronisation du site et débriefings |
+| V1.12.1 | Arrêt des fiches de progression Discord |
+| V1.12.2 | Adaptation mobile |
+| V1.12.3 | Pseudonymes Discord dans les historiques |
 
-## 📌 État des fonctionnalités
+### Transition vers l'écosystème COMMAND
 
-| Système | Statut |
+| Version / période | Évolution principale |
 |---|---|
-| Ressources humaines | 🟢 Opérationnel |
-| Votes et briefings opérationnels | 🟢 Opérationnel |
-| Rappels opérationnels | 🟠 Surveillance |
-| Portail et évaluations U0 | 🟢 Fonctionnement testé |
-| Entraînements et rapports militaires | 🟠 Validation continue |
-| Import historique | 🟠 Validation continue |
-| Nettoyage des fiches Discord | 🟠 À vérifier après déploiement |
-| Interface mobile | 🟠 Tests Android/iPhone à réaliser |
-| Historique nominatif | 🟠 À vérifier après déploiement |
-| Connexion de certains membres | 🟠 Diagnostic en cours |
-| INTF Academy et écoles de spécialisation | 🟢 Déploiement signalé |
-| Grades et qualifications sur le site | 🟠 Synchronisation à vérifier sur toutes les fiches |
-| Débriefing web | 🟠 Déploiement signalé, tests à poursuivre |
-| Message Discord d’accès au débriefing | 🟠 Intégration à confirmer |
+| 11/12/2026 | Academy, qualifications, grades et débriefings |
+| 11–14/12/2026 | Recrutement, fiches individuelles et archivage |
+| V0.6.7 | Centralisation de l'authentification COMMAND |
+| **V0.6.7a — BOT** | **Domaines officiels, boutons COMMAND et panneaux Discord** |
+| **V0.6.7b — COMMAND** | **Diagnostic et rétablissement des accès des membres** |
+| V0.6.8 | Finalisation de l'intégration Discord — prévue |
 
-## 🔮 Développements futurs
-
-- Finalisation des candidatures aux écoles et automatisation du parcours de spécialisation.
-- Génération automatique des diplômes et approfondissement du suivi des qualifications.
-- Extension de la gestion des promotions, carrières et dossiers militaires des unités.
-- Tickets, modération et sanctions.
-- Statistiques avancées du personnel.
-- Consolidation de la synchronisation avec le site officiel et automatisation de la création des nouvelles fiches.
-- Centralisation progressive des fonctionnalités des bots externes.
+La numérotation historique V1.x du bot est conservée à titre documentaire. Les versions récentes utilisent la nomenclature de l'écosystème INTF COMMAND.
 
 ---
 
-**Un seul bot. Une infrastructure unifiée. Une seule identité.**
+## 📊 État actuel des fonctionnalités
 
-Développé exclusivement pour l'International Nations Task Force.
+| Système | Statut |
+|---|---|
+| Accueil et départs | 🟢 Opérationnel |
+| Attribution des rôles | 🟢 Opérationnel |
+| Recrutement | 🟢 Opérationnel |
+| Création des fiches individuelles | 🟢 Fonctionnement testé |
+| Ressources humaines | 🟢 Opérationnel |
+| Planning hebdomadaire | 🟢 Opérationnel |
+| Votes opérationnels | 🟢 Opérationnel |
+| Briefings immersifs | 🟢 Opérationnel |
+| Rappels opérationnels | 🟠 Surveillance |
+| Management U0 | 🟢 Opérationnel |
+| Protection des évaluations | 🟢 Tests fonctionnels validés |
+| Entraînements U0 | 🟢 Fonctionnel |
+| Importation historique | 🟠 Validation continue |
+| Academy | 🟢 Opérationnel |
+| Demandes de formation | 🟢 Fonctionnement testé |
+| Rapports opérationnels | 🟢 Opérationnel |
+| Authentification COMMAND | 🟢 Fonctionnement testé |
+| Reconnaissance des rôles | 🟢 Fonctionnement testé |
+| Restrictions U0 | 🟢 Tests validés |
+| Permissions BRAVO | 🟢 Tests validés |
+| Domaines officiels | 🟢 Intégrés |
+| Compatibilité mobile | 🟢 Fonctionnement testé |
+| Boutons COMMAND | 🟠 Déployés, vérification en cours |
+| Actualisation des panneaux Discord | 🟠 À finaliser |
+| Déconnexion générale immédiate | 🟠 À finaliser |
+| Module web Opérations | 🟡 Intégration future |
+| Audit de sécurité complet | 🟡 À réaliser |
 
-© 2026 International Nations Task Force — Tous droits réservés.
+---
 
+## 📡 Feuille de route
 
-## Intégration COMMAND — V0.6.7
-Portail central : https://command.intf-rp-officiel.com/
-Les liens des modules utilisent les domaines officiels. Les panneaux permanents sont actualisés sur place. Les anciens messages ponctuels ne sont pas migrés. Les liens Academy avec paramètres peuvent nécessiter de sélectionner à nouveau la rubrique après authentification.
+### Phase 1 — Automatisation Discord
 
+- [x] Accueil automatique
+- [x] Attribution des rôles
+- [x] Messages de départ
+- [x] Visuels personnalisés
+- [x] Planning hebdomadaire
+- [x] Votes interactifs
+- [x] Briefings immersifs
+- [x] Rappels automatiques
+- [x] Gestion des Game Masters
 
-## V0.6.7a — COMMAND Integration
-Domaines officiels, boutons COMMAND complémentaires, actualisation des panneaux existants. Les liens dédiés sont conservés pour préserver les destinations. Les anciens messages ponctuels ne sont pas migrés.
+### Phase 2 — Management
+
+- [x] Portail Management U0
+- [x] Dossiers individuels
+- [x] Évaluations
+- [x] Rapports d'instruction
+- [x] Gestion des entraînements
+- [x] Importation des archives
+- [x] Gestion RH
+- [x] Recrutement
+- [x] Création automatisée des fiches
+- [x] Gestion des grades
+- [x] Gestion des affectations
+- [x] Academy
+- [x] Qualifications
+- [x] Rapports opérationnels
+
+### Phase 3 — Central Authentication
+
+- [x] Intégration INTF COMMAND
+- [x] Authentification centralisée
+- [x] Connexion unique SSO
+- [x] Domaines officiels
+- [x] Distribution des accès
+- [x] Diagnostic des permissions
+- [x] Tests fonctionnels BRAVO
+- [x] Tests fonctionnels U0
+- [x] Protection des notes lors des tests
+- [ ] Validation exhaustive des habilitations
+- [ ] Révocation immédiate des sessions
+
+### Phase 4 — Discord Integration
+
+- [x] Intégration des domaines officiels
+- [x] Ajout des boutons COMMAND
+- [x] Déploiement du bot V0.6.7a
+- [ ] Actualisation effective des panneaux permanents
+- [ ] Vérification de tous les liens spécialisés
+- [ ] Harmonisation graphique des messages
+- [ ] Vérification de l'absence de doublons
+- [ ] Finalisation des notifications
+
+### Phase 5 — Operations Management
+
+- [ ] Intégration des opérations dans COMMAND
+- [ ] Calendrier opérationnel web
+- [ ] Création des missions depuis le portail
+- [ ] Briefings depuis COMMAND
+- [ ] Gestion des groupes opérationnels
+- [ ] Synchronisation des présences
+- [ ] Historique des missions
+- [ ] Statistiques opérationnelles avancées
+
+### Phase 6 — Évolutions futures
+
+- [ ] Génération automatique des diplômes
+- [ ] Statistiques avancées du personnel
+- [ ] Système de tickets
+- [ ] Extension des outils de modération
+- [ ] Notifications push
+- [ ] Optimisation des performances
+- [ ] Tests de charge
+- [ ] Audit de sécurité
+- [ ] Documentation complète
+- [ ] Version stable de l'écosystème COMMAND V1.0
+
+---
+
+## 👨‍💻 Développement
+
+**INTF OFFICIEL — Pôle développement**
+
+Bot développé exclusivement pour les besoins internes de l'International Nations Task Force.
+
+Infrastructure autonome, modulaire et évolutive.
+
+**Dépôt privé — Utilisation interne.**
+
+---
+
+# INTERNATIONAL NATIONS TASK FORCE
+
+### ONE FORCE. ONE COMMAND. ONE MISSION.
+
+**AUTOMATED MILITARY MANAGEMENT SYSTEM**
+
+© 2026 INTF OFFICIEL — Tous droits réservés.
