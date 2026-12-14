@@ -717,6 +717,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
       this.ready = true;
 
       console.log("INTF connecté à Discord");
+      try { await this.recruitPortal(); } catch(e) { console.error("Recruit portal",e.message); }
     }
 
     if (t === "RESUMED") {
@@ -756,6 +757,12 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
   }
 
+  async recruitPortal(){
+    const path='/channels/1338477984369348628/messages';
+    const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit'}]}],allowed_mentions:{parse:[]}};
+    const rows=await this.cqbCall(path+'?limit=100');const self=await this.cqbCall('/users/@me');const old=rows.find(x=>x.author?.id===self.id&&x.embeds?.some(e=>e.footer?.text==='INTF Recruitment v1'));
+    if(old)await this.cqbCall(path+'/'+old.id,'PATCH',payload);else await this.cqbCall(path,'POST',{...payload,nonce:'intf-recruit-portal-v1',enforce_nonce:true});
+  }
   async discordRequest(path, method, body) {
     const response = await fetch(API + path, {
       method,
@@ -1003,6 +1010,20 @@ export default {
 };
 export class ManagementAPI extends WorkerEntrypoint {
   // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
+  async recruitDecision(actor,input){
+    const req=async(path,method='GET',body)=>{const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Discord '+r.status);return r.status===204?null:r.json();};
+    const root='/guilds/'+GUILD_ID+'/members/';const a=await req(root+actor);
+    if(!['692422381385416775','340891176578187265'].includes(actor)&&!a.roles.some(x=>['1357259820423450694','1357259886110572564','1338461395443908711'].includes(x)))throw Error('Recruitment denied');
+    const {member,action,nick,unit,reason}=input;if(!/^\d{17,20}$/.test(member)||member===actor)throw Error('Invalid candidate');const m=await req(root+member);
+    if(m.user.bot||!m.roles.includes('1338530901566427217')||m.roles.some(x=>['1545044324998185030','1392437558067073075','1374287046054772827','1338461395443908711','1357259820423450694','1357259886110572564'].includes(x)))throw Error('Not an eligible recruit');
+    if(action==='reject'){if(!reason||reason.length>1000)throw Error('Reason required');try{const dm=await req('/users/@me/channels','POST',{recipient_id:member});await req('/channels/'+dm.id+'/messages','POST',{content:'Candidature INTF refusée : '+reason,allowed_mentions:{parse:[]}});}catch(e){console.warn('Recruit DM unavailable');}await req(root+member,'DELETE');return {ok:true};}
+    if(action!=='accept'||!['ALPHA','BRAVO'].includes(unit)||typeof nick!=='string'||nick.length>32||!/^U0 \| .+ (?:[1-9]|[12][0-9]|30)U0$/.test(nick))throw Error('Invalid integration');
+    const roles=[...new Set([...m.roles.filter(x=>!['1338530901566427217','1338480305916350464','1549402263934476318'].includes(x)),'1545044324998185030','1338770019798089749',unit==='ALPHA'?'1338480305916350464':'1549402263934476318'])];
+    await req(root+member,'PATCH',{roles,nick});return {ok:true};
+  }
+  async recruitAnnounce(actor,member){
+    const h={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};const a=await fetch(API+'/guilds/'+GUILD_ID+'/members/'+actor,{headers:h});if(!a.ok)throw Error('Access denied');const x=await a.json();if(!['692422381385416775','340891176578187265'].includes(actor)&&!x.roles.some(r=>['1357259820423450694','1357259886110572564','1338461395443908711'].includes(r)))throw Error('Access denied');if(!/^\d{17,20}$/.test(member))throw Error('Invalid member');const r=await fetch(API+'/channels/1338479509145391105/messages',{method:'POST',headers:h,body:JSON.stringify({content:'✅ <@'+member+'>, candidature acceptée ! Bienvenue parmi nous au sein de l’International Nations Task Force. Tu intègres officiellement l’Unité Zéro. 🫡',allowed_mentions:{parse:[],users:[member]},nonce:'rec'+member,enforce_nonce:true})});if(!r.ok)throw Error('Announcement '+r.status);return {ok:true};
+  }
   async rhRoleInventory(actor) {
     if (!['692422381385416775','340891176578187265'].includes(actor)) throw Error('RH access denied');
     const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
@@ -1017,6 +1038,14 @@ export class ManagementAPI extends WorkerEntrypoint {
   }
 
   // RH 3B.1: grade and nickname only, same unit. Private service binding.
+  async rhSetU0Nick(actor,input){
+    const inventory=await this.rhRoleInventory(actor);const {member,nick}=input||{};
+    if(!/^\d{17,20}$/.test(member)||typeof nick!=='string'||nick.length>32||/[\r\n]/.test(nick)||!/^U0 \| .+ (?:[1-9]|[12][0-9]|30)U0$/.test(nick))throw Error('Invalid U0 nickname');
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};const url=API+'/guilds/'+GUILD_ID+'/members/'+member;
+    const res=await fetch(url,{headers});if(!res.ok)throw Error('Discord HTTP '+res.status);const current=await res.json();
+    if(current.user?.bot||member===inventory.ownerId||current.roles.some(x=>["1338461395443908711","1338481471165562883","1338481431285989397","1338481376231559208","1338481323618074634","1338481281947930634","1338481254428967012","1338481180802285608","1392437558067073075","1374287046054772827"].includes(x))||!current.roles.includes('1545044324998185030'))throw Error('Protected member or unit mismatch');
+    const result=await fetch(url,{method:'PATCH',headers,body:JSON.stringify({nick})});if(!result.ok)throw Error('Discord HTTP '+result.status);if((await result.json()).nick!==nick)throw Error('Discord verification failed');return {ok:true};
+  }
   async rhSetGrade(actor, input) {
     const inventory=await this.rhRoleInventory(actor);
     const {member,unit,grade,nick}=input||{};
