@@ -1256,7 +1256,10 @@ export class OperationsAPI extends WorkerEntrypoint {
   async publish(o){
     if(!o||!/^[-a-f0-9]{36}$/.test(o.id)||!['published','closed','cancelled'].includes(o.status)|| (o.discord_id&&!/^\d{17,20}$/.test(o.discord_id)))throw Error('Invalid operation');
     const content=(`**INTF — ${o.title}**\n${o.day} • ${o.hour} (Paris) • ${o.theater}\nUnités : ${o.units}\n${o.status==='cancelled'?'ANNULÉE':o.status==='closed'?'TERMINÉE':o.context+'\n'+o.objectives}`).slice(0,1850)+'\nhttps://www.intf-rp-officiel.com/operation-en-cours';
-    const r=await fetch('https://discord.com/api/v10/channels/1453070269106094191/messages'+(o.discord_id?'/'+o.discord_id:''),{method:o.discord_id?'PATCH':'POST',headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]},...(!o.discord_id?{nonce:o.id.replace(/-/g,'').slice(0,25),enforce_nonce:true}:{})})});
+    const payload={content,allowed_mentions:{parse:[]},attachments:[],...(!o.discord_id?{nonce:o.id.replace(/-/g,'').slice(0,25),enforce_nonce:true}:{})};
+    let body,headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
+    if(o.image){const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};const ext=types[o.image.type];if(!ext||!(o.image.bytes instanceof ArrayBuffer)||o.image.bytes.byteLength>10485760)throw Error('Invalid image');const filename='briefing.'+ext;payload.attachments=[{id:0,filename}];payload.embeds=[{image:{url:'attachment://'+filename}}];body=new FormData();body.append('payload_json',JSON.stringify(payload));body.append('files[0]',new Blob([o.image.bytes],{type:o.image.type}),filename);}else{payload.embeds=[];headers['Content-Type']='application/json';body=JSON.stringify(payload);}
+    const r=await fetch('https://discord.com/api/v10/channels/1453070269106094191/messages'+(o.discord_id?'/'+o.discord_id:''),{method:o.discord_id?'PATCH':'POST',headers,body});
     if(!r.ok)throw Error('Discord HTTP '+r.status);return (await r.json()).id;
   }
   async votes(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Invalid day');return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).operationsRead(day);}
