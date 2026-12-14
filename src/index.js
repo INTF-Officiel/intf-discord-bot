@@ -726,6 +726,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
       this.ready = true;
 
       console.log("Session Discord reprise");
+      await this.recruitPortal();
     }
 
     if (["GUILD_MEMBER_ADD", "GUILD_MEMBER_REMOVE", "GUILD_MEMBER_UPDATE"].includes(t) && d.guild_id === GUILD_ID) invalidateRoster();
@@ -763,29 +764,33 @@ if (t === "GUILD_MEMBER_REMOVE") {
     if(this.recruitPortalRunning || Date.now() < (this.recruitPortalNext || 0)) return;
     this.recruitPortalRunning=true;
     this.recruitPortalNext=Date.now()+60000;
+    console.log("Recrutement : vérification du portail");
     try {
+      const call=async(path,method='GET',body)=>{const res=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(res.status===404&&method==='GET')return null;if(!res.ok){const err=await res.json().catch(()=>({}));throw Error('Discord '+res.status+' '+method+' code '+(err.code||'')+' '+(err.message||''));}return res.status===204?null:res.json();};
       const channel='1338477984369348628', path='/channels/'+channel+'/messages', key='recruit:portal:v1';
-      const info=await this.cqbCall('/channels/'+channel);
+      const info=await call('/channels/'+channel);
       if(info?.guild_id!==GUILD_ID || ![0,5].includes(info.type)) throw Error('Salon recrutement introuvable ou invalide');
-      const self=await this.cqbCall('/users/@me');
+      const self=await call('/users/@me');
       const own=m=>m?.author?.id===self.id && m.embeds?.some(e=>e.footer?.text==='INTF Recruitment v1');
       const saved=await this.ctx.storage.get(key);
-      let old=saved?.id?await this.cqbCall(path+'/'+saved.id):null;
+      let old=saved?.id?await call(path+'/'+saved.id):null;
       if(!own(old)){
-        const rows=await this.cqbCall(path+'?limit=100');
+        const rows=await call(path+'?limit=100');
         if(!Array.isArray(rows)) throw Error('Historique recrutement inaccessible');
         old=rows.find(own);
       }
       if(!old){
         const payload={embeds:[{title:'INTF — Bureau de recrutement',description:'Bienvenue ! Dépose ta candidature obligatoire via le bouton ci-dessous.',color:0xD5B36C,footer:{text:'INTF Recruitment v1'}}],components:[{type:1,components:[{type:2,style:5,label:'Déposer ma candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit'}]}],allowed_mentions:{parse:[]},nonce:'intf-recruit-portal-v1',enforce_nonce:true};
-        old=await this.cqbCall(path,'POST',payload);
+        old=await call(path,'POST',payload);
         console.log('Recrutement : portail publié',old.id);
       }
       if(!old?.id) throw Error('Identifiant du portail absent');
       if(saved?.id!==old.id) await this.ctx.storage.put(key,{id:old.id});
-    } catch(e){console.error('Recrutement : publication impossible',e.message);}
+      await this.ctx.storage.put('recruit:diagnostic',{ok:true,at:new Date().toISOString(),message:old.id});
+    } catch(e){console.error('Recrutement : publication impossible',e.message);await this.ctx.storage.put('recruit:diagnostic',{ok:false,at:new Date().toISOString(),error:String(e.message)});}
     finally{this.recruitPortalRunning=false;}
   }
+  async recruitStatus(){return await this.ctx.storage.get('recruit:diagnostic')||{ok:false,error:'Aucune exécution enregistrée'};}
   async discordRequest(path, method, body) {
     const response = await fetch(API + path, {
       method,
@@ -1012,7 +1017,11 @@ if (t === "GUILD_MEMBER_REMOVE") {
 }
 
 export default {
-  async fetch() {
+  async fetch(request,env) {
+    if(new URL(request.url).pathname==='/recruit-status'){
+      const bot=env.DISCORD_BOT.get(env.DISCORD_BOT.idFromName('INTF'));
+      return Response.json(await bot.recruitStatus(),{headers:{'Cache-Control':'no-store'}});
+    }
     return new Response(
       "INTF — Bot Discord V1.11.2 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
@@ -1028,11 +1037,17 @@ export default {
     const id = env.DISCORD_BOT.idFromName("INTF");
     const bot = env.DISCORD_BOT.get(id);
 
-    ctx.waitUntil(bot.start());
+    ctx.waitUntil((async()=>{await bot.recruitPortal();await bot.start();})());
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
   // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
+  async recruitNotify(member,id){
+    if(!/^\d{17,20}$/.test(member)||!/^[-a-f0-9]{36}$/.test(id))throw Error('Invalid application');
+    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
+    const m=await fetch(API+'/guilds/'+GUILD_ID+'/members/'+member,{headers});if(!m.ok||!(await m.json()).roles.includes('1338530901566427217'))throw Error('Recruit required');
+    const res=await fetch(API+'/channels/1366693255080706050/messages',{method:'POST',headers,body:JSON.stringify({content:'@here',embeds:[{title:'📋 NOUVELLE CANDIDATURE',description:'Une nouvelle candidature vient d’être déposée.\n\n**Candidat :** <@'+member+'>\n**Statut :** 🟠 En attente de traitement',color:0xe5a000}],components:[{type:1,components:[{type:2,style:5,label:'Traiter la candidature',url:'https://intf-rh.kelvyndlg.workers.dev/recruit-admin'}]}],allowed_mentions:{parse:['everyone']},nonce:id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!res.ok)throw Error('Notification Discord '+res.status);return {ok:true};
+  }
   async recruitDecision(actor,input){
     const req=async(path,method='GET',body)=>{const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Discord '+r.status);return r.status===204?null:r.json();};
     const root='/guilds/'+GUILD_ID+'/members/';const a=await req(root+actor);
