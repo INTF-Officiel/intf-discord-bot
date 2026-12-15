@@ -1,3 +1,4 @@
+import { mediaTick } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
 import { operationsTick, handleVote, invalidateRoster, operationsRead } from "./operations.js";
@@ -476,6 +477,7 @@ export class DiscordBot extends DurableObject {
     await this.reportsPortalTick();
     try { await this.cqbTick(); } catch(e) { console.error("INTF CQB",e.message); }
     if (!this.ticketsRunning) { this.ticketsRunning=true; try { await ticketsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF SUPPORT",e.message); } finally { this.ticketsRunning=false; } }
+    if (!this.mediaRunning) { this.mediaRunning=true; try { await mediaTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF MEDIA",e.message); } finally { this.mediaRunning=false; } }
     return { ready: this.ready };
   }
 
