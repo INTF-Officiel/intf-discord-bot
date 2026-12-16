@@ -3,15 +3,15 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-V0.6.7a-gold)
-![Command](https://img.shields.io/badge/COMMAND-V0.6.7b-gold)
+![Version](https://img.shields.io/badge/BOT-V0.7.9-gold)
+![Command](https://img.shields.io/badge/COMMAND-V0.7.7f-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_OPERATIONAL-green)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020)
 ![Hosting](https://img.shields.io/badge/HOSTING-24%2F7-blue)
 ![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
-**Documentation actualisée — 14 décembre 2026**
+**Documentation actualisée — 16 décembre 2026**
 
 ---
 
@@ -38,6 +38,7 @@ Depuis l'intégration d'INTF COMMAND, l'écosystème repose sur une authentifica
 | 👥 Ressources humaines | [rh.intf-rp-officiel.com](https://rh.intf-rp-officiel.com/) |
 | 🎓 Academy | [academy.intf-rp-officiel.com](https://academy.intf-rp-officiel.com/) |
 | 🪖 Management U0 | [management.intf-rp-officiel.com](https://management.intf-rp-officiel.com/) |
+| ⚔️ Opérations | [operations.intf-rp-officiel.com](https://operations.intf-rp-officiel.com/) |
 | 📋 Rapports | [rapports.intf-rp-officiel.com](https://rapports.intf-rp-officiel.com/) |
 
 INTF COMMAND constitue le point d'entrée principal des services internes.
@@ -61,11 +62,13 @@ flowchart TD
     D --> F[INTF Academy]
     D --> G[Management U0]
     D --> H[INTF Rapports]
-    D -. Intégration future .-> I[INTF Operations]
+    D --> I[INTF Operations]
     B <--> E
     B <--> F
     B <--> G
     B <--> H
+    B <--> I
+    I --> J
     E --> J[Site officiel INTF]
     F --> J
 ```
@@ -206,7 +209,7 @@ Toutes les heures sont exprimées selon le fuseau Europe/Paris.
 - Répartition des participants par unité.
 - Suivi de la présence des Game Masters.
 
-L'intégration de ces fonctionnalités dans un module web INTF Operations est prévue dans une prochaine version.
+Le module web [INTF Operations](https://operations.intf-rp-officiel.com/) est intégré à COMMAND. Les votes Discord restent la source des disponibilités. Les GM et fondateurs gèrent les briefings, les membres consultent les briefings publiés. La publication Discord et site officiel est intégrée ; sa validation de bout en bout reste à confirmer. Les disponibilités ne constituent pas une preuve de présence en jeu.
 
 ---
 
@@ -380,6 +383,8 @@ INTF Academy assure la gestion des formations et spécialisations des opérateur
 
 Les qualifications affichées sur le site officiel utilisent leur intitulé, sans afficher inutilement le nom de l'école.
 
+Depuis Academy V0.7.7g, les identités RP publiées sont récupérées depuis RH via `INTF_RH_IDENTITY` (entrypoint `CommandIdentity`). Les identifiants Discord et les qualifications existantes sont conservés. Les six tests de synchronisation ont été validés.
+
 ### Classements CQB
 
 - Classements individuels.
@@ -452,7 +457,7 @@ La cohérence de la synchronisation sur l'ensemble des fiches reste à surveille
 
 ## 🛡️ Intégration INTF COMMAND
 
-**Version COMMAND : V0.6.7b**
+**Version COMMAND : V0.7.7f**
 
 Depuis la V0.6.7, COMMAND constitue le point central d'authentification de l'organisation.
 
@@ -477,7 +482,7 @@ Cette architecture réduit les authentifications répétitives et les sollicitat
 | Academy | 🟢 Disponible |
 | Management U0 | 🟢 Disponible |
 | Rapports | 🟢 Disponible |
-| Opérations | 🟡 À venir |
+| Opérations | 🟢 Disponible |
 
 ### Diagnostic des permissions
 
@@ -489,7 +494,7 @@ Le diagnostic permet de consulter les rôles reconnus et les autorisations du co
 
 ## 🤖 Panneaux permanents Discord
 
-**Version du bot : V0.6.7a — COMMAND Integration**
+**Version du bot : V0.7.9 — SECURITY**
 
 Les salons spécialisés sont conservés afin de préserver l'organisation du serveur Discord.
 
@@ -504,6 +509,7 @@ Les salons spécialisés sont conservés afin de préserver l'organisation du se
 | Rapports opérationnels | COMMAND — Rapports |
 | Déposer une candidature | INTF RH |
 | Administration du recrutement | INTF RH |
+| Anniversaires | Formulaire Discord privé |
 
 ### Évolutions de la V0.6.7a
 
@@ -517,11 +523,55 @@ Les salons spécialisés sont conservés afin de préserver l'organisation du se
 
 ### État actuel
 
-Le bot V0.6.7a est déployé.
+Le bot V0.7.9 est en cours de validation après lancement du déploiement.
 
 L'actualisation automatique des messages permanents reste à finaliser et à vérifier en production.
 
 Les anciens messages ponctuels ne sont pas automatiquement migrés. Certains liens Academy avec paramètres peuvent nécessiter de sélectionner à nouveau la rubrique après authentification.
+
+---
+
+## 🎂 Vie communautaire — Anniversaires
+
+**V0.7.8 / V0.7.8a — panneau et interactions validés ; annonce quotidienne à confirmer.**
+
+Le panneau permanent du salon anniversaire (`1432309234736959618`) propose les boutons Enregistrer / Modifier et Supprimer. Le formulaire accepte JJ/MM ou JJ/MM/AAAA ; seuls le jour et le mois sont stockés avec l'identifiant Discord dans le Durable Object existant. Inscription volontaire, réponses privées, suppression possible à tout moment et au départ du serveur.
+
+| Commande | Accès |
+|---|---|
+| `/anniversaire` | Membres |
+| `/anniversaire-supprimer` | Membres |
+| `/anniversaire-liste` | Administrateurs Discord, réponse privée |
+
+Annonce à partir de 08h00 Europe/Paris, rattrapage le même jour, protection contre les doublons, 29 février célébré le 28 les années non bissextiles. Panneau épinglé et vérifié environ toutes les cinq minutes ; restauration si supprimé. Permissions de lecture, historique, envoi, intégration de liens et épinglage nécessaires. Aucun nouveau binding.
+
+## 🛡️ INTF SECURITY — Modération Discord
+
+**V0.7.9 — déploiement lancé, tests Discord à effectuer.**
+
+| Détection | Seuil | Action prévue par le code |
+|---|---|---|
+| Flood | 8 messages en 5 s | Suppression et timeout 5 min |
+| Spam répétitif | 4 messages identiques en 15 s | Suppression et timeout 10 min |
+| Spam multisalon | Même message dans 3 salons en 20 s | Suppression et timeout 30 min |
+| Mentions abusives | 5 mentions utilisateur ou everyone | Suppression et alerte |
+| Compte récent | Moins de 7 jours | Alerte uniquement |
+| Raid | 5 arrivées en 30 s | Alerte uniquement |
+| Invitations et liens cadeaux Discord | Motifs détectés | Alerte pour vérification humaine |
+
+Les alertes sont publiées dans `1338802709213478963` avec mention des rôles Fondateur (`1338461395443908711`) et Admin (`1357259886110572564`). Les messages indiquent le membre, le motif, l'âge du compte, l'activité et le résultat des actions automatiques. Boutons Bannir, Expulser, Prolonger (10, 30, 60 ou 1440 minutes) et Lever la sanction avec confirmation privée et contrôle des rôles. Les interventions sont journalisées séparément, sans modification de l'alerte initiale. Aucun bannissement automatique. Les rôles protégés, bots et webhooks sont exclus de la détection des messages ; le salon de modération est également exclu. Les fenêtres de détection utilisent des empreintes du texte normalisé, avec limitation des alertes répétées.
+
+### Prérequis et limites
+
+- Server Members Intent et Message Content Intent activés dans Discord Developer Portal (configuration confirmée).
+- Permissions Discord : voir les salons, lire l'historique, gérer les messages, exclure temporairement, expulser, bannir, envoyer des messages et intégrer des liens ; hiérarchie du bot supérieure aux membres modérés.
+- Aucun nouveau binding ou secret. Le stockage existant conserve les incidents et interventions.
+- Détection de liens heuristique : pas de vérification de réputation ni de garantie anti-phishing. Pas de quarantaine automatique ni de blocage automatique des raids.
+- Vérifier les faux positifs, les permissions et les actions sur un compte de test avant validation en production. La modération Discord reste distincte de la discipline RP. Interface SECURITY dans COMMAND à développer.
+
+## 📡 INTF MEDIA
+
+Notifications Twitch, Spotify et TikTok via `src/media.js`. Configuration documentée dans `MEDIA-SETUP.md` et `MEDIA-V1.1.md`. Les sources non configurées sont ignorées ; les jetons TikTok nécessitent un renouvellement manuel. Les annonces Twitch peuvent être actualisées à la fin du live. Les limitations API externes restent à surveiller, notamment Spotify HTTP 429 observé le 16 décembre. Ne jamais publier les secrets.
 
 ---
 
@@ -586,6 +636,7 @@ L'écosystème fonctionne entièrement dans le cloud, sans nécessiter d'ordinat
 | INTF RH | Gestion du personnel |
 | INTF Academy | Formations et qualifications |
 | intf-management | Instruction U0 |
+| intf-operations | Briefings et calendrier opérationnel |
 | intf-rapports | Rapports opérationnels |
 | INTF Website | Présentation et fiches publiques |
 
@@ -612,6 +663,10 @@ Structure historique principale du bot :
 | `src/index.js` | Bot principal, RH et interfaces de communication |
 | `src/operations.js` | Opérations, votes et rappels |
 | `src/training.js` | Instruction, entraînements et évaluations |
+| `src/birthday.js` | Anniversaires et panneau permanent |
+| `src/security.js` | Détection et interventions de modération |
+| `src/media.js` | Notifications Twitch, Spotify et TikTok |
+| `src/tickets.js` | Gestion des tickets |
 | `src/render-init.js` | Initialisation graphique |
 | `welcome.png` | Visuel de bienvenue |
 | `leave.png` | Visuel de départ |
@@ -710,7 +765,11 @@ Les tests fonctionnels réalisés ne constituent pas un audit de sécurité exha
 | V0.6.7 | Centralisation de l'authentification COMMAND |
 | **V0.6.7a — BOT** | **Domaines officiels, boutons COMMAND et panneaux Discord** |
 | **V0.6.7b — COMMAND** | **Diagnostic et rétablissement des accès des membres** |
-| V0.6.8 | Finalisation de l'intégration Discord — prévue |
+| V0.7.4 | Publication des briefings Discord et site |
+| V0.7.7g — Academy | Synchronisation des identités RH |
+| V0.7.8 — BOT | Anniversaires |
+| V0.7.8a — BOT | Panneau anniversaire interactif |
+| V0.7.9 — BOT | INTF SECURITY |
 
 La numérotation historique V1.x du bot est conservée à titre documentaire. Les versions récentes utilisent la nomenclature de l'écosystème INTF COMMAND.
 
@@ -745,7 +804,11 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 | Boutons COMMAND | 🟠 Déployés, vérification en cours |
 | Actualisation des panneaux Discord | 🟠 À finaliser |
 | Déconnexion générale immédiate | 🟠 À finaliser |
-| Module web Opérations | 🟡 Intégration future |
+| Module web Opérations | 🟢 Déployé — publication à vérifier |
+| Panneau anniversaire | 🟢 Testé |
+| Annonce anniversaire quotidienne | 🟠 À confirmer |
+| INTF SECURITY | 🟠 Déploiement lancé — tests à effectuer |
+| Synchronisation RH / Academy | 🟢 Tests validés |
 | Audit de sécurité complet | 🟡 À réaliser |
 
 ---
@@ -808,21 +871,22 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 
 ### Phase 5 — Operations Management
 
-- [ ] Intégration des opérations dans COMMAND
-- [ ] Calendrier opérationnel web
-- [ ] Création des missions depuis le portail
-- [ ] Briefings depuis COMMAND
+- [x] Intégration des opérations dans COMMAND
+- [x] Calendrier opérationnel web
+- [x] Création des missions depuis le portail
+- [x] Briefings depuis COMMAND
 - [ ] Gestion des groupes opérationnels
 - [ ] Synchronisation des présences
-- [ ] Historique des missions
+- [x] Historique des missions
 - [ ] Statistiques opérationnelles avancées
 
 ### Phase 6 — Évolutions futures
 
 - [ ] Génération automatique des diplômes
 - [ ] Statistiques avancées du personnel
-- [ ] Système de tickets
-- [ ] Extension des outils de modération
+- [x] Module de tickets présent dans le dépôt — validation fonctionnelle à confirmer
+- [x] Première version INTF SECURITY
+- [ ] Tests de modération en production et amélioration anti-phishing
 - [ ] Notifications push
 - [ ] Optimisation des performances
 - [ ] Tests de charge
@@ -852,12 +916,3 @@ Infrastructure autonome, modulaire et évolutive.
 
 © 2026 INTF OFFICIEL — Tous droits réservés.
 
-## V0.7.8 — Anniversaires
-Commandes Discord /anniversaire, /anniversaire-supprimer, /anniversaire-liste (administrateur Discord, réponse privée). Enregistrement volontaire du jour et mois uniquement, suppression au départ. Annonce dans 1432309234736959618 à partir de 08h Europe/Paris, rattrapage le même jour. Le 29 février est célébré le 28 février les années non bissextiles. Utilise le Durable Object existant. Vérifier les permissions Envoyer des messages et Intégrer des liens du bot dans le salon, ainsi que la disponibilité des commandes d'application. Aucun nouveau binding.
-
-
-## V0.7.8a — Birthday Portal
-Panneau permanent dans le salon 1432309234736959618, boutons privés Enregistrer / Modifier et Supprimer. Vérification toutes les cinq minutes environ, restauration si supprimé. Permissions du bot : voir le salon, lire l’historique, envoyer des messages, intégrer des liens, épingler des messages. Les commandes et inscriptions existantes restent disponibles.
-
-## V0.7.9 — Security
-Enable Message Content Intent in Discord Developer Portal BEFORE deploying. Bot requires View Channel, Read Message History, Manage Messages, Moderate Members, Kick Members, Ban Members, Send Messages, Embed Links and role hierarchy above moderated members. Alerts channel 1338802709213478963. Founder/admin roles protected. Link alerts are heuristic, not verified phishing detection. Raid alerts only. Manual actions logged as separate messages. No automatic bans. Existing birthday system retained.
