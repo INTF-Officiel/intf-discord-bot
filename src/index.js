@@ -1,3 +1,4 @@
+import { securityEvent, securityInteraction } from "./security.js";
 import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
@@ -503,7 +504,7 @@ export class DiscordBot extends DurableObject {
     try {
       const session = await this.ctx.storage.get("session");
 
-      if (session) {
+      if (session?.securityVersion === 1) {
         this.sessionId = session.id;
         this.resumeUrl = session.url;
         this.sequence = session.seq;
@@ -614,6 +615,7 @@ export class DiscordBot extends DurableObject {
     if (!this.sessionId) return;
 
     await this.ctx.storage.put("session", {
+      securityVersion: 1,
       id: this.sessionId,
       url: this.resumeUrl,
       seq: this.sequence
@@ -667,7 +669,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
           op: 2,
           d: {
             token: this.env.DISCORD_TOKEN,
-            intents: 3,
+            intents: 33283,
             properties: {
               os: "linux",
               browser: "INTF",
@@ -738,6 +740,8 @@ if (t === "GUILD_MEMBER_REMOVE") {
 
     if (["GUILD_MEMBER_ADD", "GUILD_MEMBER_REMOVE", "GUILD_MEMBER_UPDATE"].includes(t) && d.guild_id === GUILD_ID) invalidateRoster();
 
+    if (["MESSAGE_CREATE","GUILD_MEMBER_ADD"].includes(t)) { try { await securityEvent(this.env,this.ctx.storage,t,d); } catch(e) { console.error("INTF SECURITY",e.message); } }
+
     // ARRIVEE D'UN MEMBRE
 
     if (
@@ -760,7 +764,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (!await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      if (!await securityInteraction(this.env,this.ctx.storage,d) && !await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {

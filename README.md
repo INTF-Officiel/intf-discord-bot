@@ -858,3 +858,6 @@ Commandes Discord /anniversaire, /anniversaire-supprimer, /anniversaire-liste (a
 
 ## V0.7.8a — Birthday Portal
 Panneau permanent dans le salon 1432309234736959618, boutons privés Enregistrer / Modifier et Supprimer. Vérification toutes les cinq minutes environ, restauration si supprimé. Permissions du bot : voir le salon, lire l’historique, envoyer des messages, intégrer des liens, épingler des messages. Les commandes et inscriptions existantes restent disponibles.
+
+## V0.7.9 — Security
+Enable Message Content Intent in Discord Developer Portal BEFORE deploying. Bot requires View Channel, Read Message History, Manage Messages, Moderate Members, Kick Members, Ban Members, Send Messages, Embed Links and role hierarchy above moderated members. Alerts channel 1338802709213478963. Founder/admin roles protected. Link alerts are heuristic, not verified phishing detection. Raid alerts only. Manual actions logged as separate messages. No automatic bans. Existing birthday system retained.
