@@ -15,28 +15,84 @@ async function token(url, params, headers={}) {
 async function announce(env, channel, platform, id, embed, label) {
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(platform+':'+id));
   const nonce=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,25);
-  await json('https://discord.com/api/v10/channels/'+channel+'/messages',{
+  return json('https://discord.com/api/v10/channels/'+channel+'/messages',{
     method:'POST',headers:{Authorization:'Bot '+env.DISCORD_TOKEN,'Content-Type':'application/json'},
-    body:JSON.stringify({content:'<@&'+ROLE+'>',allowed_mentions:{parse:[],roles:[ROLE]},embeds:[{...embed,footer:{text:'INTF — Communication officielle'}}],components:[{type:1,components:[{type:2,style:5,label,url:embed.url}]}],nonce,enforce_nonce:true})
+    body:JSON.stringify({content:'<@&'+ROLE+'>',allowed_mentions:{parse:[],roles:[ROLE]},embeds:[{...embed,footer:embed.footer||{text:'INTF — Communication officielle'}}],components:[{type:1,components:[{type:2,style:5,label,url:embed.url}]}],nonce,enforce_nonce:true})
   });
+}
+function liveEmbed(name, stream, avatar, ended=false, endedAt=Date.now(), peak=null) {
+  const start=Date.parse(stream.started_at); const minutes=Number.isFinite(start)?Math.max(0,Math.floor(((ended?endedAt:Date.now())-start)/60000)):null;
+  const duration=minutes===null?'Non renseignée':`${Math.floor(minutes/60)} h ${String(minutes%60).padStart(2,'0')} min`;
+  const embed={title:ended?'⚫ TRANSMISSION TERMINÉE':'🔴 TRANSMISSION EN DIRECT',url:'https://www.twitch.tv/'+name,color:ended?0x555555:0xC6A04B,author:{name:'INTF MEDIA • TWITCH BROADCAST'},description:`**${stream.user_name||name}**\n${(stream.title||'Live Twitch').slice(0,1000)}`,fields:[{name:'🎮 JEU',value:stream.game_name||'Non renseigné',inline:true},{name:ended?'👥 PIC OBSERVÉ':'👥 SPECTATEURS',value:Number.isFinite(ended?peak:stream.viewer_count)?String(ended?peak:stream.viewer_count):'Non renseigné',inline:true},{name:ended?'⏱️ DURÉE ESTIMÉE':'⏱️ DURÉE',value:duration,inline:true},{name:'STATUT',value:ended?'⚫ HORS LIGNE':'🟢 EN DIRECT',inline:true}],footer:{text:'INTF — Service communication • Twitch'},timestamp:new Date(ended?endedAt:Date.now()).toISOString()};
+  if(avatar)embed.thumbnail={url:avatar};
+  if(!ended&&stream.thumbnail_url)embed.image={url:stream.thumbnail_url.replace('{width}','1280').replace('{height}','720')+'?t='+Date.now()};
+  return embed;
+}
+async function editLive(env,id,embed,ended=false){
+  const r=await fetch('https://discord.com/api/v10/channels/'+LIVE+'/messages/'+id,{method:'PATCH',headers:{Authorization:'Bot '+env.DISCORD_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({embeds:[embed],allowed_mentions:{parse:[]},components:[{type:1,components:[{type:2,style:5,label:ended?'Voir la chaîne Twitch':'Rejoindre le live',url:embed.url}]}]})});
+  if(r.status===404)return false;
+  if(!r.ok)throw Error('Discord edit HTTP '+r.status);
+  return true;
+}
+async function migrateTwitch(env,storage,streams){
+  const done=KEY+'twitch-migration:116'; if(await storage.get(done))return;
+  const headers={Authorization:'Bot '+env.DISCORD_TOKEN};
+  const me=await json('https://discord.com/api/v10/users/@me',{headers});
+  let before=await storage.get(done+':cursor');
+  const messages=await json('https://discord.com/api/v10/channels/'+LIVE+'/messages?limit=100'+(before?'&before='+before:''),{headers});
+  if(!Array.isArray(messages))throw Error('Discord history invalid');
+  for(const m of messages){
+    if(m.author?.id!==me.id)continue;
+    const e=m.embeds?.[0]; if(!e||!/^🔴 .+ est en direct !$/.test(e.title||''))continue;
+    const name=STREAMERS.find(n=>e.url?.toLowerCase()==='https://www.twitch.tv/'+n); if(!name)continue;
+    const stream=streams.find(x=>x.user_login.toLowerCase()===name);
+    const activeKey=KEY+'twitch-active:'+name; const active=await storage.get(activeKey);
+    const stamp=Date.parse(m.timestamp), start=Date.parse(stream?.started_at);
+    if(stream&&Number.isFinite(stamp)&&Number.isFinite(start)&&stamp>=start&&stamp-start<15*60000){
+      if(active?.messageId&&active.messageId!==m.id)continue;
+      if(await editLive(env,m.id,liveEmbed(name,stream,active?.avatar))){
+        await storage.put({[KEY+'twitch:'+name]:stream.id,[activeKey]:{stream,avatar:active?.avatar||null,messageId:m.id,peak:Math.max(active?.peak??0,stream.viewer_count??0)}});
+      }
+    }else if(!stream||(Number.isFinite(stamp)&&Number.isFinite(start)&&stamp<start)){
+      const historical={user_name:e.title.replace(/^🔴 /,'').replace(/ est en direct !$/,''),title:e.description||'Live Twitch',game_name:e.fields?.find(f=>f.name==='Jeu')?.value};
+      const embed=liveEmbed(name,historical,null,true);embed.timestamp=m.timestamp;embed.fields=embed.fields.filter(f=>!f.name.includes('PIC')&&!f.name.includes('DURÉE'));
+      await editLive(env,m.id,embed,true);
+    }
+  }
+  if(messages.length<100){await storage.put(done,true);await storage.delete(done+':cursor');console.log('[TWITCH] Migration V1.1.6 terminée');}
+  else await storage.put(done+':cursor',messages[messages.length-1].id);
 }
 async function twitch(env, storage) {
   if(!env.TWITCH_CLIENT_ID||!env.TWITCH_CLIENT_SECRET){console.log('[TWITCH] Identifiants manquants');return;}
   const t=await token('https://id.twitch.tv/oauth2/token',{client_id:env.TWITCH_CLIENT_ID,client_secret:env.TWITCH_CLIENT_SECRET,grant_type:'client_credentials'});
+  const headers={'Client-Id':env.TWITCH_CLIENT_ID,Authorization:'Bearer '+t.access_token};
   const q=new URLSearchParams();for(const name of STREAMERS)q.append('user_login',name);
-  const result=await json('https://api.twitch.tv/helix/streams?'+q,{headers:{'Client-Id':env.TWITCH_CLIENT_ID,Authorization:'Bearer '+t.access_token}});
+  const result=await json('https://api.twitch.tv/helix/streams?'+q,{headers});
   if(!Array.isArray(result.data))throw Error('Twitch response invalid'); console.log('[TWITCH] '+result.data.length+' live(s) sur '+STREAMERS.length+' comptes');
-  for(const name of STREAMERS){
+  try{await migrateTwitch(env,storage,result.data);}catch(e){console.error("[TWITCH] Migration "+e.message);}
+  for(const name of STREAMERS){try{
     const stream=result.data.find(s=>s.user_login.toLowerCase()===name);
+    const key=KEY+'twitch:'+name, activeKey=KEY+'twitch-active:'+name;
+    let active=await storage.get(activeKey);
+    if(active&&(!stream||active.stream.id!==stream.id)){
+      if(!stream&&!active.missingAt){await storage.put(activeKey,{...active,missingAt:Date.now()});continue;}
+      if(active.messageId)await editLive(env,active.messageId,liveEmbed(name,active.stream,active.avatar,true,active.missingAt||Date.now(),active.peak??active.stream.viewer_count),true);
+      await storage.delete(activeKey);active=null;console.log('[TWITCH] Transmission terminée '+name);
+    }
     if(!stream)continue;
-    const key=KEY+'twitch:'+name;
-    if(await storage.get(key)===stream.id)continue;
-    const url='https://www.twitch.tv/'+name;
-    const embed={title:'🔴 '+stream.user_name+' est en direct !',url,color:0x9146FF,description:(stream.title||'Live Twitch').slice(0,1000),fields:[{name:'Jeu',value:stream.game_name||'Non renseigné',inline:true}]};
-    if(stream.thumbnail_url)embed.image={url:stream.thumbnail_url.replace('{width}','1280').replace('{height}','720')+'?t='+Date.now()};
-    await announce(env,LIVE,'twitch',stream.id,embed,'Regarder le live');
-    await storage.put(key,stream.id);
-  }
+    let avatar=active?.avatar;
+    if(!avatar){try{const u=await json('https://api.twitch.tv/helix/users?login='+encodeURIComponent(name),{headers});avatar=u.data?.[0]?.profile_image_url;}catch(e){console.log('[TWITCH] Avatar indisponible '+name);}}
+    const embed=liveEmbed(name,stream,avatar);
+    if(active){
+      if(active.messageId){const ok=await editLive(env,active.messageId,embed);if(!ok)active.messageId=null;}
+      await storage.put(activeKey,{...active,stream,avatar:avatar||null,missingAt:null,peak:Math.max(active.peak??active.stream.viewer_count??0,stream.viewer_count??0)});continue;
+    }
+    // Existing legacy live: preserve deduplication; new live gets a tracked message.
+    if(await storage.get(key)===stream.id){await storage.put(activeKey,{stream,avatar:avatar||null,messageId:null});continue;}
+    const message=await announce(env,LIVE,'twitch',stream.id,embed,'Rejoindre le live');
+    if(!message?.id)throw Error('Discord message ID missing');
+    await storage.put({[key]:stream.id,[activeKey]:{stream,avatar:avatar||null,messageId:message.id,peak:stream.viewer_count}});
+  }catch(e){console.error('[TWITCH] '+name+' '+e.message);}}
 }
 async function publishNew(env,storage,key,items,send){
   const prior=await storage.get(key);
