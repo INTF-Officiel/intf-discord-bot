@@ -1,4 +1,4 @@
-import { mediaTick } from "./media.js";
+import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
 import { operationsTick, handleVote, invalidateRoster, operationsRead } from "./operations.js";
@@ -250,6 +250,7 @@ export class DiscordBot extends DurableObject {
     this.retryAt = 0;
   }
 
+  async tiktokAuth(request){return tiktokAuth(request,this.env,this.ctx.storage);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
   async managementAdmin(userId,input) { return managementAdmin(this.env,this.ctx.storage,userId,input); }
@@ -1021,6 +1022,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
 
 export default {
   async fetch(request,env) {
+    if(["/auth/tiktok/connect","/auth/tiktok/callback"].includes(new URL(request.url).pathname)) return env.DISCORD_BOT.get(env.DISCORD_BOT.idFromName("INTF")).tiktokAuth(request);
     if(new URL(request.url).pathname==='/recruit-status'){
       const bot=env.DISCORD_BOT.get(env.DISCORD_BOT.idFromName('INTF'));
       return Response.json(await bot.recruitStatus(),{headers:{'Cache-Control':'no-store'}});
