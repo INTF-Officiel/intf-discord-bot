@@ -851,3 +851,10 @@ Infrastructure autonome, modulaire et évolutive.
 **AUTOMATED MILITARY MANAGEMENT SYSTEM**
 
 © 2026 INTF OFFICIEL — Tous droits réservés.
+
+## V0.7.8 — Anniversaires
+Commandes Discord /anniversaire, /anniversaire-supprimer, /anniversaire-liste (administrateur Discord, réponse privée). Enregistrement volontaire du jour et mois uniquement, suppression au départ. Annonce dans 1432309234736959618 à partir de 08h Europe/Paris, rattrapage le même jour. Le 29 février est célébré le 28 février les années non bissextiles. Utilise le Durable Object existant. Vérifier les permissions Envoyer des messages et Intégrer des liens du bot dans le salon, ainsi que la disponibilité des commandes d'application. Aucun nouveau binding.
+
+
+## V0.7.8a — Birthday Portal
+Panneau permanent dans le salon 1432309234736959618, boutons privés Enregistrer / Modifier et Supprimer. Vérification toutes les cinq minutes environ, restauration si supprimé. Permissions du bot : voir le salon, lire l’historique, envoyer des messages, intégrer des liens, épingler des messages. Les commandes et inscriptions existantes restent disponibles.

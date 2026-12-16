@@ -1,3 +1,4 @@
+import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
@@ -462,6 +463,7 @@ export class DiscordBot extends DurableObject {
   async start() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
+    if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
     await this.recruitPortal();
     if (!this.operationsRunning) {
       this.operationsRunning = true;
@@ -485,6 +487,7 @@ export class DiscordBot extends DurableObject {
   async alarm() {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
+    if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
     await this.recruitPortal();
   }
 
@@ -752,11 +755,12 @@ if (t === "GUILD_MEMBER_REMOVE") {
       d.guild_id === GUILD_ID &&
       !d.user.bot
     ) {
+      await this.ctx.storage.delete("birthday:member:"+d.user.id);
       await this.leaveMember(d);
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (!await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      if (!await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
