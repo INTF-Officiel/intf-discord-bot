@@ -101,7 +101,10 @@ const page=(body,status=200)=>new Response(`<!doctype html><html lang="fr"><meta
 export async function tiktokAuth(request,env,storage){
   const u=new URL(request.url);
   if(u.hostname!=='www.intf-rp-officiel.com')return page('Hôte non autorisé.',403);
-  if(!env.TIKTOK_SETUP_KEY||!env.TIKTOK_CLIENT_KEY||!env.TIKTOK_CLIENT_SECRET)return page('Configuration indisponible.',503);
+  const required = ['TIKTOK_CLIENT_KEY','TIKTOK_CLIENT_SECRET','TIKTOK_SETUP_KEY'];
+  const missing = required.filter(name => typeof env[name] !== 'string' || !env[name].trim());
+  for (const name of required) console.log('[TIKTOK] '+name+' : '+(missing.includes(name)?'MANQUANT':'OK'));
+  if(missing.length)return page('Configuration indisponible.',503);
   if(u.pathname==='/auth/tiktok/connect'){
     if(request.method==='GET')return page('<form method="post"><label>Compte <select name="account"><option>intf_rp</option><option>sonny_quinn_fr</option></select></label><p><label>Clé administrateur <input type="password" name="key" required></label></p><button>Connecter TikTok</button></form><p>Connectez-vous au compte TikTok correspondant au choix.</p>');
     if(request.method!=='POST'||request.headers.get('Origin')!==u.origin)return page('Requête refusée.',403);
