@@ -97,7 +97,7 @@ async function tiktokAccess(env,storage,account){
   console.log('[TIKTOK] Token renouvelé @'+account);
   return fresh.access_token;
 }
-const page=(body,status=200)=>new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>INTF — TikTok</title><style>body{background:#101612;color:#eee;font:18px system-ui;max-width:620px;margin:60px auto;padding:24px}input,select,button{padding:12px;margin:8px 0;max-width:100%}button{background:#c6a04b;border:0}</style><h1>INTF — Connexion TikTok</h1>${body}</html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+const page=(body,status=200)=>new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>INTF — TikTok</title><style>body{background:#101612;color:#eee;font:18px system-ui;max-width:620px;margin:60px auto;padding:24px}input,select,button{padding:12px;margin:8px 0;max-width:100%}button{background:#c6a04b;border:0}</style><h1>INTF — Connexion TikTok</h1>${body}</html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://www.tiktok.com; frame-ancestors 'none'; base-uri 'none'"}});
 export async function tiktokAuth(request,env,storage){
   const u=new URL(request.url);
   if(u.hostname!=='www.intf-rp-officiel.com')return page('Hôte non autorisé.',403);
@@ -107,7 +107,8 @@ export async function tiktokAuth(request,env,storage){
   if(missing.length)return page('Configuration indisponible.',503);
   if(u.pathname==='/auth/tiktok/connect'){
     if(request.method==='GET')return page('<form method="post"><label>Compte <select name="account"><option>intf_rp</option><option>sonny_quinn_fr</option></select></label><p><label>Clé administrateur <input type="password" name="key" required></label></p><button>Connecter TikTok</button></form><p>Connectez-vous au compte TikTok correspondant au choix.</p>');
-    if(request.method!=='POST'||request.headers.get('Origin')!==u.origin)return page('Requête refusée.',403);
+    if(request.method!=='POST')return page('Méthode refusée.',405);
+    if(request.headers.get('Origin')!=='https://www.intf-rp-officiel.com'){console.warn('[TIKTOK] Formulaire refusé : origine absente ou non autorisée');return page('Requête refusée : origine non autorisée. Rechargez la page de connexion.',403);}
     const f=await request.formData(), account=f.get('account');
     if(f.get('key')!==env.TIKTOK_SETUP_KEY||!ACCOUNTS.includes(account))return page('Accès refusé.',403);
     const state=crypto.randomUUID()+crypto.randomUUID();
