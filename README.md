@@ -925,3 +925,7 @@ Infrastructure autonome, modulaire et évolutive.
 ## V0.8.0 — SECURITY CENTER
 
 Accès COMMAND `/module/security`, réservé aux rôles Fondateur et Admin, vérifiés en direct par le bot. Historique limité, simulations séparées, configuration des seuils et actions confirmées. Pas de liste temps réel des sanctions actives. Déployer le BOT avant COMMAND. Binding COMMAND `INTF_SECURITY` → `intf-discord-bot`, entrypoint `SecurityAPI`. Tests en production requis.
+
+
+## V0.8.0c — Incident Tracking
+Prise en charge explicite par un administrateur, distincte des sanctions. Journaux avec noms Discord et actions traduites. Les anciennes interventions sont résolues dans la limite de 20 identités par consultation ; identifiant conservé en secours. Aucun nouveau binding. Tests en production requis.
