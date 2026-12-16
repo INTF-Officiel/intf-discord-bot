@@ -921,3 +921,7 @@ Infrastructure autonome, modulaire et évolutive.
 
 © 2026 INTF OFFICIEL — Tous droits réservés.
 
+
+## V0.8.0 — SECURITY CENTER
+
+Accès COMMAND `/module/security`, réservé aux rôles Fondateur et Admin, vérifiés en direct par le bot. Historique limité, simulations séparées, configuration des seuils et actions confirmées. Pas de liste temps réel des sanctions actives. Déployer le BOT avant COMMAND. Binding COMMAND `INTF_SECURITY` → `intf-discord-bot`, entrypoint `SecurityAPI`. Tests en production requis.

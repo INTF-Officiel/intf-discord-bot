@@ -1,4 +1,4 @@
-import { securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
+import { securityCenter, securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
 import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
@@ -253,6 +253,7 @@ export class DiscordBot extends DurableObject {
   }
 
   async tiktokAuth(request){return tiktokAuth(request,this.env,this.ctx.storage);}
+  async securityCenter(actor,input){return securityCenter(this.env,this.ctx.storage,actor,input);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
   async managementAdmin(userId,input) { return managementAdmin(this.env,this.ctx.storage,userId,input); }
@@ -1278,3 +1279,5 @@ export class OperationsAPI extends WorkerEntrypoint {
   }
   async votes(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Invalid day');return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).operationsRead(day);}
 }
+
+export class SecurityAPI extends WorkerEntrypoint { async execute(actor,input){return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).securityCenter(actor,input);} }
