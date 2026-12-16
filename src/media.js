@@ -106,14 +106,15 @@ export async function tiktokAuth(request,env,storage){
   for (const name of required) console.log('[TIKTOK] '+name+' : '+(missing.includes(name)?'MANQUANT':'OK'));
   if(missing.length)return page('Configuration indisponible.',503);
   if(u.pathname==='/auth/tiktok/connect'){
-    if(request.method==='GET')return page('<form method="post"><label>Compte <select name="account"><option>intf_rp</option><option>sonny_quinn_fr</option></select></label><p><label>Clé administrateur <input type="password" name="key" required></label></p><button>Connecter TikTok</button></form><p>Connectez-vous au compte TikTok correspondant au choix.</p>');
+    if(request.method==='GET')return page('<form method="post" action="/auth/tiktok/connect?account=intf_rp"><p><strong>@intf_rp</strong></p><label>Clé administrateur <input type="password" name="key" required></label><button>Connecter INTF</button></form><hr><form method="post" action="/auth/tiktok/connect?account=sonny_quinn_fr"><p><strong>@sonny_quinn_fr</strong></p><label>Clé administrateur <input type="password" name="key" required></label><button>Connecter Sonny</button></form><p>Connectez-vous au compte TikTok correspondant au choix.</p>');
     if(request.method!=='POST')return page('Méthode refusée.',405);
     if(request.headers.get('Origin')!=='https://www.intf-rp-officiel.com'){console.warn('[TIKTOK] Formulaire refusé : origine absente ou non autorisée');return page('Requête refusée : origine non autorisée. Rechargez la page de connexion.',403);}
-    const f=await request.formData(), account=f.get('account');
+    const f=await request.formData(), account=u.searchParams.get('account');
     if(f.get('key')!==env.TIKTOK_SETUP_KEY||!ACCOUNTS.includes(account))return page('Accès refusé.',403);
+    console.log('[TIKTOK] Connexion demandée @'+account);
     const state=crypto.randomUUID()+crypto.randomUUID();
     await storage.put(KEY+'state:'+state,{account,expires:Date.now()+600000});
-    const q=new URLSearchParams({client_key:env.TIKTOK_CLIENT_KEY,scope:'user.info.basic,video.list',response_type:'code',redirect_uri:CALLBACK,state});
+    const q=new URLSearchParams({client_key:env.TIKTOK_CLIENT_KEY,scope:'user.info.basic,video.list',response_type:'code',redirect_uri:CALLBACK,state,disable_auto_auth:'1'});
     return Response.redirect('https://www.tiktok.com/v2/auth/authorize/?'+q,303);
   }
   if(request.method!=='GET')return page('Méthode refusée.',405);
@@ -121,13 +122,17 @@ export async function tiktokAuth(request,env,storage){
   if(!/^[a-f0-9-]{72}$/.test(state))return page('Session invalide.',400);
   const pending=await storage.transaction(async tx=>{const p=await tx.get(KEY+'state:'+state);await tx.delete(KEY+'state:'+state);return p;});
   if(!pending||pending.expires<Date.now()||!u.searchParams.get('code'))return page('Autorisation annulée ou expirée.',400);
+  console.log('[TIKTOK] Retour OAuth @'+pending.account);
   try{
     const t=await exchange(env,{grant_type:'authorization_code',code:u.searchParams.get('code'),redirect_uri:CALLBACK});
-    for(const a of ACCOUNTS){const old=await storage.get(tokenKey(a));if(a!==pending.account&&old?.open_id===t.open_id)return page('Ce compte est déjà associé à un autre profil.',409);}
-    const old=await storage.get(tokenKey(pending.account));
-    if(old&&old.open_id!==t.open_id)return page('Identité différente du compte déjà associé.',409);
-    await storage.put(tokenKey(pending.account),t);
+    const conflict=await storage.transaction(async tx=>{
+      for(const a of ACCOUNTS){const old=await tx.get(tokenKey(a));if(a!==pending.account&&old?.open_id===t.open_id)return a;}
+      const old=await tx.get(tokenKey(pending.account));
+      if(old&&old.open_id!==t.open_id)return pending.account;
+      await tx.put(tokenKey(pending.account),t);return null;
+    });
+    if(conflict){console.warn('[TIKTOK] Association refusée @'+pending.account+' : conflit avec @'+conflict);return page('Association refusée : identité déjà liée à @'+conflict+'. Vérifiez le compte TikTok utilisé.',409);}
     console.log('[TIKTOK] Autorisation enregistrée @'+pending.account);
-    return page('Autorisation enregistrée. Vérifiez que le compte sélectionné correspond bien au compte connecté sur TikTok. <a href="/auth/tiktok/connect">Connecter un autre compte</a>');
+    return page('Autorisation enregistrée pour @'+pending.account+'. Vérifiez que le compte sélectionné correspond bien au compte connecté sur TikTok. <a href="/auth/tiktok/connect">Connecter un autre compte</a>');
   }catch(e){console.error('[TIKTOK] OAuth',e.message);return page('Échec de la connexion. Consultez les logs Cloudflare.',502);}
 }
