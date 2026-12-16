@@ -1,4 +1,4 @@
-import { securityEvent, securityInteraction } from "./security.js";
+import { securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
 import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
@@ -465,6 +465,7 @@ export class DiscordBot extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
+    try { await registerSecurityTest(this.env,this.ctx.storage); } catch(e) { console.error("INTF SECURITY TEST",e.message); }
     await this.recruitPortal();
     if (!this.operationsRunning) {
       this.operationsRunning = true;
@@ -489,6 +490,7 @@ export class DiscordBot extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
+    try { await registerSecurityTest(this.env,this.ctx.storage); } catch(e) { console.error("INTF SECURITY TEST",e.message); }
     await this.recruitPortal();
   }
 

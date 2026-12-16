@@ -3,7 +3,7 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-V0.7.9-gold)
+![Version](https://img.shields.io/badge/BOT-V0.7.9a-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V0.7.7f-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_OPERATIONAL-green)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
@@ -494,7 +494,7 @@ Le diagnostic permet de consulter les rôles reconnus et les autorisations du co
 
 ## 🤖 Panneaux permanents Discord
 
-**Version du bot : V0.7.9 — SECURITY**
+**Version du bot : V0.7.9a — SECURITY TEST MODE**
 
 Les salons spécialisés sont conservés afin de préserver l'organisation du serveur Discord.
 
@@ -523,7 +523,7 @@ Les salons spécialisés sont conservés afin de préserver l'organisation du se
 
 ### État actuel
 
-Le bot V0.7.9 est en cours de validation après lancement du déploiement.
+La V0.7.9a ajoute le mode de simulation ; sa validation Discord reste à effectuer.
 
 L'actualisation automatique des messages permanents reste à finaliser et à vérifier en production.
 
@@ -568,6 +568,9 @@ Les alertes sont publiées dans `1338802709213478963` avec mention des rôles Fo
 - Aucun nouveau binding ou secret. Le stockage existant conserve les incidents et interventions.
 - Détection de liens heuristique : pas de vérification de réputation ni de garantie anti-phishing. Pas de quarantaine automatique ni de blocage automatique des raids.
 - Vérifier les faux positifs, les permissions et les actions sur un compte de test avant validation en production. La modération Discord reste distincte de la discipline RP. Interface SECURITY dans COMMAND à développer.
+
+## V0.7.9a — Security Test Mode
+Commande `/security-test` dans le salon de modération, réservée aux rôles Fondateur et Admin (contrôle côté serveur). Scénarios fictifs : spam multisalon, flood, compte récent, lien suspect et raid. Les alertes mentionnent les deux rôles et les boutons permettent une confirmation simulée. Aucun compte réel ciblé, aucune suppression de message ni sanction Discord. Les tests ne valident pas la détection réelle ni les permissions de sanction. Aucun nouveau binding. Validation Discord à effectuer.
 
 ## 📡 INTF MEDIA
 
@@ -770,6 +773,7 @@ Les tests fonctionnels réalisés ne constituent pas un audit de sécurité exha
 | V0.7.8 — BOT | Anniversaires |
 | V0.7.8a — BOT | Panneau anniversaire interactif |
 | V0.7.9 — BOT | INTF SECURITY |
+| V0.7.9a — BOT | Security Test Mode |
 
 La numérotation historique V1.x du bot est conservée à titre documentaire. Les versions récentes utilisent la nomenclature de l'écosystème INTF COMMAND.
 
@@ -807,7 +811,8 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 | Module web Opérations | 🟢 Déployé — publication à vérifier |
 | Panneau anniversaire | 🟢 Testé |
 | Annonce anniversaire quotidienne | 🟠 À confirmer |
-| INTF SECURITY | 🟠 Déploiement lancé — tests à effectuer |
+| INTF SECURITY | 🟠 Tests à effectuer |
+| Security Test Mode | 🟠 Intégré — validation Discord à effectuer |
 | Synchronisation RH / Academy | 🟢 Tests validés |
 | Audit de sécurité complet | 🟡 À réaliser |
 
