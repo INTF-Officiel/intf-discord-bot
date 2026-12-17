@@ -1,3 +1,4 @@
+import { mediaFilterEvent, mediaFilterCleanup } from "./media-filter.js";
 import { distinctionsTick } from "./distinctions.js";
 import { securityCenter, securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
 import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
@@ -490,6 +491,7 @@ export class DiscordBot extends DurableObject {
   }
 
   async alarm() {
+    try { await mediaFilterCleanup(this.env,this.ctx.storage); } catch(e) { console.error("INTF MEDIA FILTER",e.message); }
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
@@ -745,6 +747,9 @@ if (t === "GUILD_MEMBER_REMOVE") {
 
     if (["GUILD_MEMBER_ADD", "GUILD_MEMBER_REMOVE", "GUILD_MEMBER_UPDATE"].includes(t) && d.guild_id === GUILD_ID) invalidateRoster();
 
+    if (["MESSAGE_CREATE","MESSAGE_UPDATE"].includes(t)) {
+      this.ctx.waitUntil(mediaFilterEvent(this.env,this.ctx.storage,t,d).catch(e=>console.error("INTF MEDIA FILTER",e.message)));
+    }
     if (["MESSAGE_CREATE","GUILD_MEMBER_ADD"].includes(t)) { try { await securityEvent(this.env,this.ctx.storage,t,d); } catch(e) { console.error("INTF SECURITY",e.message); } }
 
     // ARRIVEE D'UN MEMBRE

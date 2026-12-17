@@ -11,7 +11,7 @@
 ![Hosting](https://img.shields.io/badge/HOSTING-24%2F7-blue)
 ![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
-**Documentation actualisée — 16 décembre 2026**
+**Documentation actualisée — 17 décembre 2026**
 
 ---
 
@@ -929,3 +929,7 @@ Accès COMMAND `/module/security`, réservé aux rôles Fondateur et Admin, vér
 
 ## V0.8.0c — Incident Tracking
 Prise en charge explicite par un administrateur, distincte des sanctions. Journaux avec noms Discord et actions traduites. Les anciennes interventions sont résolues dans la limite de 20 identités par consultation ; identifiant conservé en secours. Aucun nouveau binding. Tests en production requis.
+
+## Filtre multimédia Discord
+
+Salon protégé : `1338547634217947187`. Les messages humains sans lien HTTP(S), média joint ou sticker sont supprimés, y compris après modification. Les bots et webhooks sont exemptés. Avertissement temporaire de 10 secondes, avec nettoyage de secours au prochain cycle du bot. Permissions requises : Voir le salon, Lire les anciens messages, Envoyer des messages, Intégrer des liens, Gérer les messages. Activer Message Content Intent dans le portail Discord. Aucun changement dans INTF Command.
