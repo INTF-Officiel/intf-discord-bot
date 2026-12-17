@@ -1,3 +1,4 @@
+import { distinctionsTick } from "./distinctions.js";
 import { securityCenter, securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
 import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from "./birthday.js";
 import { mediaTick, tiktokAuth } from "./media.js";
@@ -484,6 +485,7 @@ export class DiscordBot extends DurableObject {
     try { await this.cqbTick(); } catch(e) { console.error("INTF CQB",e.message); }
     if (!this.ticketsRunning) { this.ticketsRunning=true; try { await ticketsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF SUPPORT",e.message); } finally { this.ticketsRunning=false; } }
     if (!this.mediaRunning) { this.mediaRunning=true; try { await mediaTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF MEDIA",e.message); } finally { this.mediaRunning=false; } }
+    if (!this.distinctionsRunning) { this.distinctionsRunning=true; try { await distinctionsTick(this.env,this.ctx.storage); } catch(e) { console.error("INTF DISTINCTIONS",e.message); } finally { this.distinctionsRunning=false; } }
     return { ready: this.ready };
   }
 
