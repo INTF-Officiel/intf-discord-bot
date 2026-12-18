@@ -933,3 +933,7 @@ Prise en charge explicite par un administrateur, distincte des sanctions. Journa
 ## Filtre multimédia Discord
 
 Salon protégé : `1338547634217947187`. Les messages humains sans lien HTTP(S), média joint ou sticker sont supprimés, y compris après modification. Les bots et webhooks sont exemptés. Avertissement temporaire de 10 secondes, avec nettoyage de secours au prochain cycle du bot. Permissions requises : Voir le salon, Lire les anciens messages, Envoyer des messages, Intégrer des liens, Gérer les messages. Activer Message Content Intent dans le portail Discord. Aucun changement dans INTF Command.
+
+
+## Briefing Discord — mise à jour
+Embed structuré, GM, image jointe et liens de consultation. Le message existant est actualisé via son ID. Le lien visuel ouvre une image fixe, pas une carte interactive.
