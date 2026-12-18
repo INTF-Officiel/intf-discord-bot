@@ -1278,18 +1278,20 @@ export class OperationsAPI extends WorkerEntrypoint {
   async publish(o){
     if(!o||!/^[-a-f0-9]{36}$/.test(o.id)||!['published','closed','cancelled'].includes(o.status)|| (o.discord_id&&!/^\d{17,20}$/.test(o.discord_id)))throw Error('Invalid operation');
     const clip=(v,n)=>String(v??'').trim().slice(0,n)||'Non renseigné';
-    const status={published:'BRIEFING OPÉRATIONNEL',closed:'OPÉRATION TERMINÉE',cancelled:'OPÉRATION ANNULÉE'}[o.status];
+    const status={published:'Opération',closed:'Opération terminée',cancelled:'Opération annulée'}[o.status];
     const briefUrl='https://operations.intf-rp-officiel.com/brief?id='+encodeURIComponent(o.id);
+    const date=String(o.day||'').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1');
     const embed={color:o.status==='cancelled'?0xA63232:o.status==='closed'?0x425940:0xC5AB70,
-      author:{name:'INTF • JOINT OPERATIONS CENTER'},title:status+' — '+clip(o.title,120),
-      fields:[{name:'DATE',value:clip(o.day,32),inline:true},{name:'HEURE (PARIS)',value:clip(o.hour,16),inline:true},{name:'THÉÂTRE',value:clip(o.theater,100),inline:true},{name:'UNITÉS',value:clip(o.units,100),inline:true},{name:'GAME MASTER',value:clip(o.author,100),inline:true}],
-      footer:{text:'INTF COMMAND • OPÉRATIONS'}};
-    if(o.status==='published')embed.fields.push({name:'CONTEXTE OPÉRATIONNEL',value:clip(o.context,1024)},{name:'OBJECTIFS DE LA MISSION',value:clip(o.objectives,1024)});
-    const buttons=[{type:2,style:5,label:'Consulter le briefing',url:o.status==='published'?briefUrl:'https://www.intf-rp-officiel.com/operation-en-cours'}];
-    if(o.image)buttons.push({type:2,style:5,label:'Voir le visuel',url:'https://operations.intf-rp-officiel.com/image?id='+encodeURIComponent(o.id)});
+      author:{name:'INTF // DOSSIER OPÉRATIONNEL'},title:status+' — '+clip(o.title,120),
+      description:'**'+clip(date,32)+' • '+clip(o.hour,16)+' (Paris)**\n📍 **Théâtre :** '+clip(o.theater,100)+'\n👥 **Unités :** '+clip(o.units,100)+'\n🛡️ **GM :** '+clip(o.author,100),
+      fields:[],footer:{text:'INTF COMMAND • Joint Operations Center'}};
+    if(o.status==='published')embed.fields.push({name:'Contexte',value:clip(o.context,1024)},{name:'Objectifs',value:clip(o.objectives,1024)});
+    if(o.image)embed.fields.push({name:'Plan / visuel',value:'Disponible en pleine résolution via le bouton ci-dessous.'});
+    const buttons=[{type:2,style:5,label:'Consulter le brief',url:o.status==='published'?briefUrl:'https://www.intf-rp-officiel.com/operation-en-cours'}];
+    if(o.image)buttons.push({type:2,style:5,label:'Ouvrir la carte / le visuel',url:'https://operations.intf-rp-officiel.com/image?id='+encodeURIComponent(o.id)});
     const payload={content:'',embeds:[embed],components:[{type:1,components:buttons}],allowed_mentions:{parse:[]},attachments:[],...(!o.discord_id?{nonce:o.id.replace(/-/g,'').slice(0,25),enforce_nonce:true}:{})};
     let body,headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
-    if(o.image){const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};const ext=types[o.image.type];if(!ext||!(o.image.bytes instanceof ArrayBuffer)||o.image.bytes.byteLength>10485760)throw Error('Invalid image');const filename='briefing.'+ext;payload.attachments=[{id:0,filename}];embed.image={url:'attachment://'+filename};body=new FormData();body.append('payload_json',JSON.stringify(payload));body.append('files[0]',new Blob([o.image.bytes],{type:o.image.type}),filename);}else{headers['Content-Type']='application/json';body=JSON.stringify(payload);}
+    if(o.image){const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};const ext=types[o.image.type];if(!ext||!(o.image.bytes instanceof ArrayBuffer)||o.image.bytes.byteLength>10485760)throw Error('Invalid image');const filename='briefing.'+ext;payload.attachments=[{id:0,filename}];embed.thumbnail={url:'attachment://'+filename};body=new FormData();body.append('payload_json',JSON.stringify(payload));body.append('files[0]',new Blob([o.image.bytes],{type:o.image.type}),filename);}else{headers['Content-Type']='application/json';body=JSON.stringify(payload);}
     const r=await fetch('https://discord.com/api/v10/channels/1453070269106094191/messages'+(o.discord_id?'/'+o.discord_id:''),{method:o.discord_id?'PATCH':'POST',headers,body});
     if(!r.ok)throw Error('Discord HTTP '+r.status);return (await r.json()).id;
   }

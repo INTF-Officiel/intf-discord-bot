@@ -15,6 +15,10 @@
 
 ---
 
+## Briefing V1.2
+
+Présentation Discord compacte, miniature du plan et lien vers le visuel complet. Publication et actualisation existantes conservées.
+
 ## 🎯 Présentation
 
 INTF Discord Bot est le bot Discord officiel de l'International Nations Task Force (INTF), communauté Semi-Milsim / Semi-RP évoluant sur Arma Reforger.
