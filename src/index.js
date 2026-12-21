@@ -1293,7 +1293,13 @@ export class OperationsAPI extends WorkerEntrypoint {
     let body,headers={Authorization:'Bot '+this.env.DISCORD_TOKEN};
     if(o.image){const types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};const ext=types[o.image.type];if(!ext||!(o.image.bytes instanceof ArrayBuffer)||o.image.bytes.byteLength>10485760)throw Error('Invalid image');const filename='briefing.'+ext;payload.attachments=[{id:0,filename}];embed.thumbnail={url:'attachment://'+filename};body=new FormData();body.append('payload_json',JSON.stringify(payload));body.append('files[0]',new Blob([o.image.bytes],{type:o.image.type}),filename);}else{headers['Content-Type']='application/json';body=JSON.stringify(payload);}
     const r=await fetch('https://discord.com/api/v10/channels/1453070269106094191/messages'+(o.discord_id?'/'+o.discord_id:''),{method:o.discord_id?'PATCH':'POST',headers,body});
-    if(!r.ok)throw Error('Discord HTTP '+r.status);return (await r.json()).id;
+    if(!r.ok){
+      const error=await r.json().catch(()=>null);
+      if(o.discord_id && r.status===404 && error?.code===10008){
+        return this.publish({...o,discord_id:null});
+      }
+      throw Error('Discord HTTP '+r.status+' code '+(error?.code??'unknown'));
+    }return (await r.json()).id;
   }
   async votes(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Invalid day');return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).operationsRead(day);}
 }
