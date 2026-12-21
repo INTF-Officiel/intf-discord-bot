@@ -1,3 +1,4 @@
+import { presenceTick } from "./presence.js";
 import { mediaFilterEvent, mediaFilterCleanup } from "./media-filter.js";
 import { distinctionsTick } from "./distinctions.js";
 import { securityCenter, securityEvent, securityInteraction, registerSecurityTest } from "./security.js";
@@ -257,6 +258,13 @@ export class DiscordBot extends DurableObject {
   async tiktokAuth(request){return tiktokAuth(request,this.env,this.ctx.storage);}
   async securityCenter(actor,input){return securityCenter(this.env,this.ctx.storage,actor,input);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
+  async presenceTick(){
+    if(this.presenceRunning||this.env.PRESENCE_MODE!=='active')return;
+    this.presenceRunning=true;
+    try{return await presenceTick(this.env,this.ctx.storage);}
+    catch{console.error("INTF présence : échec du pointage");}
+    finally{this.presenceRunning=false;}
+  }
   async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
   async managementAdmin(userId,input) { return managementAdmin(this.env,this.ctx.storage,userId,input); }
   async managementDossier(userId,input) { return managementDossier(this.env,this.ctx.storage,userId,input); }
@@ -1061,6 +1069,7 @@ export default {
     const bot = env.DISCORD_BOT.get(id);
 
     ctx.waitUntil((async()=>{await bot.recruitPortal();await bot.start();})());
+    if(env.PRESENCE_MODE==="active")ctx.waitUntil(bot.presenceTick());
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {

@@ -1,0 +1,118 @@
+import {blank,capture,report,localHour,due,parisParts} from './presence-logic.js';
+const PREFIX='presence:v1:';
+const GUILD='1338461153847672856';
+const API='https://discord.com/api/v10';
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const DISCORD=/^\d{17,20}$/;
+const ms=60000;
+const dateShift=(day,n)=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
+
+export function configuration(env){
+ if(env.PRESENCE_MODE!=='active'||typeof env.INTF_PRESENCE?.snapshot!=='function')return null;
+ let raw;
+ try{raw=JSON.parse(env.PRESENCE_ID_MAP||'{}');}catch{return null;}
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+ const pairs=Object.entries(raw);
+ if(!pairs.length||pairs.length>500||pairs.some(([d,g])=>!DISCORD.test(d)||typeof g!=='string'||!UUID.test(g)))return null;
+ const mapping=Object.fromEntries(pairs.sort(([a],[b])=>a.localeCompare(b)).map(([d,g])=>[d,g.toLowerCase()]));
+ if(new Set(Object.values(mapping)).size!==pairs.length)return null;
+ return {mapping,channel:DISCORD.test(env.PRESENCE_REPORT_CHANNEL||'')?env.PRESENCE_REPORT_CHANNEL:null};
+}
+async function mapVersion(mapping){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(mapping)));
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+}
+const status={online:'🟢 Présent',not_observed:'⚪ Non vu',unknown:'❔ Inconnu',unmapped:'🔗 Non lié'};
+const time=at=>Number.isFinite(at)?new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(at):'—';
+function safeVote(v){return ['Disponible','Absent','Incertain','Sans réponse'].includes(v)?v:'Sans réponse';}
+export function renderReport(result,phase){
+ const header='**INTF — Pointage réel du '+result.day.split('-').reverse().join('/')+'** '+(phase==='end'?'(22h)':'(21h)');
+ const lines=[header,'Heure de Paris. Votes conservés. Une présence non observée n’est pas une preuve d’absence.',`Échantillons : 21h ${time(result.startSample)}${phase==='end'?' | 22h '+time(result.endSample):''}`,...phase==='end'?[result.complete?'Couverture de 21h à 22h disponible.':'Couverture incomplète : aucune absence déduite des interruptions.']:[],''];
+ for(const row of result.rows){
+  if(!DISCORD.test(row.id))continue;
+  const a=status[row.start]||status.unknown,b=status[row.end]||status.unknown;
+  const presence=row.attendance==='observed'?'Vu pendant le pointage':row.attendance==='not_observed'?'Non observé entre 21h et 22h':row.attendance==='unmapped'?'Identité non liée':'Non déterminé';
+  const reconcile=row.attendance==='observed'?(row.vote==='Absent'?'Présent malgré vote absent':row.vote==='Sans réponse'?'Présent sans vote':row.vote==='Incertain'?'Présence confirmée après vote incertain':'Présence conforme au vote'):
+    row.attendance==='not_observed'&&row.vote==='Disponible'?'Disponible, mais non observé':presence;
+  const movement=row.start==='online'&&row.end==='not_observed'?' • Vu à 21h, non vu à 22h':row.start==='not_observed'&&row.end==='online'?' • Non vu à 21h, vu à 22h':'';
+  const bilan=reconcile+movement;
+  lines.push(`<@${row.id}> • Vote : ${safeVote(row.vote)} • 21h : ${a}${phase==='end'?' • 22h : '+b+' • '+bilan+' • 1re présence opé : '+time(row.firstOperation):''} • 1re présence du jour : ${time(row.dayFirst)}`);
+ }
+ const chunks=[];let chunk='';
+ for(const line of lines){if(chunk.length+line.length+1>1850){chunks.push(chunk);chunk=header+' (suite)\n';}chunk+=line+'\n';}
+ if(chunk)chunks.push(chunk);
+ return chunks;
+}
+async function discord(env,path,method='GET',body){
+ const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ if(!r.ok){const e=new Error('Discord '+r.status);e.status=r.status;throw e;}
+ return r.status===204?null:r.json();
+}
+async function privateChannel(env,channel){
+ const c=await discord(env,'/channels/'+channel);
+ // Deliberately fail closed: text channel in this guild, explicitly hidden from @everyone.
+ return c.guild_id===GUILD&&c.type===0&&(c.permission_overwrites||[]).some(x=>x.type===0&&x.id===GUILD&&(BigInt(x.deny||0)&1024n)!==0n);
+}
+async function publish(env,storage,channel,result,phase){
+ if(!channel||!env.DISCORD_TOKEN)return;
+ const key=PREFIX+'posted:'+result.day+':'+phase;
+ const p=await storage.get(key)||{channel,ids:[]};
+ if(p.channel!==channel||p.done)return;
+ if(!await privateChannel(env,channel))return;
+ const chunks=renderReport(result,phase);
+ for(let i=0;i<chunks.length;i++){
+  if(p.ids[i])continue;
+  // Discord enforces the deterministic nonce during short retry windows.
+  const nonce='pr'+result.day.replaceAll('-','')+(phase==='end'?'e':'s')+i;
+  const m=await discord(env,'/channels/'+channel+'/messages','POST',{content:chunks[i],allowed_mentions:{parse:[]},nonce,enforce_nonce:true});
+  p.ids[i]=m.id;await storage.put(key,p);
+ }
+ p.done=true;await storage.put(key,p);
+}
+async function cleanup(storage,day){
+ const key=PREFIX+'cleanup';
+ if(await storage.get(key)===day)return;
+ const cutoff=dateShift(day,-6),reportCutoff=dateShift(day,-34);
+ for(const kind of ['day','report','posted']){
+  const rows=await storage.list({prefix:PREFIX+kind+':'});
+  const old=[...rows.keys()].filter(k=>k.slice((PREFIX+kind+':').length,(PREFIX+kind+':').length+10)<(kind==='day'?cutoff:reportCutoff));
+  for(let i=0;i<old.length;i+=100)await storage.delete(old.slice(i,i+100));
+ }
+ await storage.put(key,day);
+}
+export async function presenceTick(env,storage,now=Date.now(),deps={}){
+ const config=configuration(env);
+ if(!config)return {status:'disabled'};
+ const {mapping,channel}=config;
+ const last=await storage.get(PREFIX+'attempt');
+ if(!due(now,last))return {status:'duplicate'};
+ await storage.put(PREFIX+'attempt',now);
+ const {day,minute}=parisParts(now),key=PREFIX+'day:'+day;
+ const version=await mapVersion(mapping);
+ let state=await storage.get(key);
+ if(!state||state.version!==version)state={...blank(day),version};
+ let snapshot;
+ try{snapshot=await env.INTF_PRESENCE.snapshot();}catch{snapshot=null;}
+ const sampledAt=deps.clock?deps.clock():Date.now();
+ const updated=capture(state,snapshot,mapping,sampledAt);
+ if(updated!==state)await storage.put(key,updated);
+ if(minute<1260||minute>1330){await cleanup(storage,day);return {status:snapshot?.ok?'sampled':'unavailable'};}
+ const op=await storage.get('op14:'+day);
+ // Existing weekly votes remain untouched. Only confirmed operations with a frozen roster.
+ if(op?.status!=='confirmed'||!Array.isArray(op.final))return {status:'no_confirmed_operation'};
+ const start=localHour(day,21),end=localHour(day,22);
+ const operation={status:op.status,final:true,members:op.final};
+ // Keep fixed snapshots at 21:00 and 22:00, allowing 90 seconds for refresh.
+ // If a poll is late or missing report "inconnu", not "absent".
+ for(const [phase,target] of [['start',start],['end',end]]){
+  if(now<target+90000||now>target+10*ms)continue;
+  const reportKey=PREFIX+'report:'+day+':'+phase;
+  let saved=await storage.get(reportKey);
+  if(!saved){
+   saved=report(updated,operation,mapping,phase==='start'?Math.min(now,end-1):now);
+   if(saved)await storage.put(reportKey,saved);
+  }
+  if(saved&&channel)await (deps.publish||publish)(env,storage,channel,saved,phase);
+ }
+ return {status:snapshot?.ok?'sampled':'unavailable'};
+}
