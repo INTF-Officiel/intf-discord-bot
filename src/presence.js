@@ -109,6 +109,18 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
  if(snapshot&&!snapshot.ok)console.warn('INTF présence : snapshot_unavailable',String(snapshot.stage||'unknown').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80));
  const sampledAt=deps.clock?deps.clock():Date.now();
  const updated=capture(state,snapshot,mapping,sampledAt);
+ // Aggregate diagnostics only: never expose Discord IDs or game UUIDs in logs.
+ const source=env.INTF_RH_DISTINCTIONS?'RH':'manual';
+ console.info('INTF présence : mapping_ok',JSON.stringify({source,linkedMembers:Object.keys(mapping).length}));
+ if(updated!==state){
+  const known=new Set(Object.values(mapping));
+  const matched=snapshot.gameIds.filter(id=>known.has(String(id).toLowerCase())).length;
+  console.info('INTF présence : snapshot_ok',JSON.stringify({players:snapshot.players,matched,unmatched:snapshot.players-matched}));
+ }else if(snapshot?.ok){
+  console.warn('INTF présence : snapshot_not_accepted');
+ }else if(!snapshot){
+  console.warn('INTF présence : snapshot_missing');
+ }
  if(updated!==state)await storage.put(key,updated);
  if(minute<1260||minute>1330){await cleanup(storage,day);return {status:snapshot?.ok?'sampled':'unavailable'};}
  const op=await storage.get('op14:'+day);

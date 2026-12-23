@@ -1078,3 +1078,6 @@ Infrastructure autonome, modulaire et évolutive.
 **AUTOMATED MILITARY MANAGEMENT SYSTEM**
 
 © 2026 INTF OFFICIEL — Tous droits réservés.
+
+### Diagnostic présence
+Chaque cycle accepté (au maximum une fois par minute) journalise `mapping_ok` (source et nombre de membres liés), puis `snapshot_ok` (joueurs, correspondances et non-correspondances) si le relevé est accepté. `snapshot_not_accepted` indique un relevé non retenu (ancien, répété ou incohérent). Aucun UUID individuel n’est journalisé. Le RPC RH renvoie uniquement les correspondances Discord/Arma, sans unité.

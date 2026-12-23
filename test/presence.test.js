@@ -62,3 +62,13 @@ test('publishing fails closed for public channel and deduplicates private report
   assert.equal(f.storage.get('presence:v1:posted:'+day+':start').done,true);
  }finally{globalThis.fetch=original;}
 });
+
+test('RH mapping and accepted snapshot emit aggregate diagnostics without identifiers',async()=>{
+ const f=fixture();f.env.INTF_RH_DISTINCTIONS={async presenceMapping(){return {[a]:x,[b]:y};}};
+ const logs=[],original=console.info;console.info=(...args)=>logs.push(args);
+ try{await f.tick(at,[x,'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa']);}
+ finally{console.info=original;}
+ assert.deepEqual(JSON.parse(logs[0][1]),{source:'RH',linkedMembers:2});
+ assert.deepEqual(JSON.parse(logs[1][1]),{players:2,matched:1,unmatched:1});
+ assert.ok(!JSON.stringify(logs).includes(x));
+});
