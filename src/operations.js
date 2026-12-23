@@ -118,8 +118,45 @@ async function refresh(env,storage,day,o,s){
 async function create14(env,storage,day,o){const old=await storage.get('op:'+day);if(old?.message&&!o.imported){try{const m=await api(env,`${msgPath}/${old.message}`);for(const a of m.poll?.answers||[]){let after='0';for(;;){const p=await api(env,`${msgPath}/${old.message}/polls/${a.answer_id}/answers?limit=100&after=${after}`);if(choices.includes(a.poll_media.text))for(const u of p.users)await storage.put(`vote14:${day}:${u.id}`,a.poll_media.text);if(p.users.length<100)break;after=p.users.at(-1).id;}}}catch(e){if(e.status!==404)throw e;console.log('Ancien sondage supprimé :',day);}o.imported=true;await storage.put('op14:'+day,o);}
 const s=await snapshot(env,storage,day);if(!o.message){const m=await sendDashboard(env,msgPath,'POST',day,o,s);o.message=m.id;o.layout157=true;await storage.put('op14:'+day,o);}
 if(old&&!o.cleaned){for(const [path,id] of [[`${msgPath}/`,old.message],[`/guilds/${GUILD}/scheduled-events/`,old.event]]){if(!id)continue;try{await api(env,path+id,'DELETE');}catch(e){if(e.status!==404)throw e;}}o.cleaned=true;await storage.put('op14:'+day,o);}}
-async function callback(i,body){const r=await fetch(`${API}/interactions/${i.id}/${i.token}/callback`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(`Interaction Discord ${r.status}`);}
-export async function handleVote(env,storage,i){const match=/^intf14:(\d{4}-\d{2}-\d{2}):([012])$/.exec(i.data?.custom_id||'');if(i.type!==3||!match||i.guild_id!==GUILD||i.channel_id!==CHANNEL)return;const [,day,n]=match;const m=i.member;const now=local();if(!m||!unitOf(m)||day<now.day||(day===now.day&&now.minute>=1260)){await callback(i,{type:4,data:{content:'Vote fermé ou rôle opérationnel requis.',flags:64}});return;}await callback(i,{type:6});liveMembers.set(m.user.id,m);await locked(day,async()=>{const o=await storage.get('op14:'+day);if(!o||o.message!==i.message.id||o.status==='cancelled'||o.final)return;await storage.put(`vote14:${day}:${m.user.id}`,choices[+n]);await storage.put(`dirty152:${day}`,true);const s=await snapshot(env,storage,day);await refresh(env,storage,day,o,s);await storage.delete(`dirty152:${day}`);});}
+async function callback(i,body){
+ const deadline=Number((BigInt(i.id)>>22n)+1420070400000n)+2800;
+ for(let attempt=0;attempt<2;attempt++){
+  const remaining=deadline-Date.now();
+  if(remaining<=0)throw Error('Interaction Discord: délai expiré');
+  try{
+   const r=await fetch(`${API}/interactions/${i.id}/${i.token}/callback`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(remaining)});
+   if(r.ok)return;
+   const detail=await r.json().catch(()=>({}));
+   if(detail.code===40060)return;
+   if(r.status<500||attempt===1)throw Error(`Interaction Discord callback HTTP ${r.status} code ${detail.code||'inconnu'}`);
+  }catch(e){if(attempt===1||String(e.message).includes('callback HTTP'))throw e;}
+  if(deadline-Date.now()>200)await new Promise(resolve=>setTimeout(resolve,100));
+ }
+}
+export async function handleVote(env,storage,i){
+ const match=/^intf14:(\d{4}-\d{2}-\d{2}):([012])$/.exec(i.data?.custom_id||'');
+ if(i.type!==3||!match||i.guild_id!==GUILD||i.channel_id!==CHANNEL)return;
+ const [,day,n]=match;const m=i.member;const now=local();
+ if(!m?.user?.id||!unitOf(m)||day<now.day||(day===now.day&&now.minute>=1260)){
+  await callback(i,{type:4,data:{content:'Vote fermé ou rôle opérationnel requis.',flags:64}});return;
+ }
+ // Start acknowledgement before any storage or rendering work.
+ const ack=callback(i,{type:6}).catch(e=>console.error('Vote: acquittement échoué',i.id,e.message));
+ liveMembers.set(m.user.id,m);
+ try{
+  await locked(day,async()=>{
+   const o=await storage.get('op14:'+day);
+   if(!o||o.message!==i.message?.id||o.status==='cancelled'||o.final)return;
+   const key=`vote14:${day}:${m.user.id}`;
+   const orderKey=`vote-order:${day}:${m.user.id}`;
+   const previous=await storage.get(orderKey);
+   if(previous&&BigInt(previous)>=BigInt(i.id))return;
+   await storage.put({[key]:choices[+n],[orderKey]:i.id,[`dirty152:${day}`]:true});
+   try{await refresh(env,storage,day,o,await snapshot(env,storage,day));await storage.delete(`dirty152:${day}`);}
+   catch(e){console.error('Vote enregistré; actualisation à reprendre',day,e.message);}
+  });
+ }finally{await ack;}
+}
 export async function operationsTick(env,storage){const {day,minute}=local();const dow=weekday(day),monday=add(day,-((dow+6)%7));
 // V1.5.5 : rappel prioritaire, aucune réinitialisation des votes.
 if(minute>=720&&minute<1080&&!await storage.get('weekly-reminder:'+day)){await post(env,`<@&${INTF}>\n\n📢 **RAPPEL — DISPONIBILITÉS OPÉRATIONNELLES**\n\nMerci à l’ensemble du personnel de renseigner ses disponibilités dans le salon <#${CHANNEL}>.\n\nVotre participation aux votes est essentielle pour organiser les opérations et anticiper les effectifs.\n\n**Merci de voter, même en cas d’indisponibilité.**\n\n🎖️ *État-major de l’INTF*`,[],[INTF]);await storage.put('weekly-reminder:'+day,true);}

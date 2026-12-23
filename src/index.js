@@ -789,7 +789,9 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (!await securityInteraction(this.env,this.ctx.storage,d) && !await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      if (d.type === 3 && /^intf14:/.test(d.data?.custom_id || "")) {
+        await handleVote(this.env, this.ctx.storage, d);
+      } else if (!await securityInteraction(this.env,this.ctx.storage,d) && !await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
