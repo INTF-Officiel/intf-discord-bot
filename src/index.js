@@ -1320,4 +1320,4 @@ export class OperationsAPI extends WorkerEntrypoint {
   async votes(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Invalid day');return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).operationsRead(day);}
 }
 
-export class SecurityAPI extends WorkerEntrypoint { async execute(actor,input){return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).securityCenter(actor,input);} }
+export class SecurityAPI extends WorkerEntrypoint { async onlineCount(){try{if(!this.env.DISCORD_TOKEN)return null;const r=await fetch(API+"/guilds/"+GUILD_ID+"?with_counts=true",{headers:{Authorization:"Bot "+this.env.DISCORD_TOKEN},signal:AbortSignal.timeout(5000)});if(!r.ok)return null;const x=await r.json();return Number.isInteger(x.approximate_presence_count)&&x.approximate_presence_count>=0?x.approximate_presence_count:null;}catch{return null;}}  async execute(actor,input){return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName("INTF")).securityCenter(actor,input);} }
