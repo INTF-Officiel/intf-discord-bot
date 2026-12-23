@@ -4,7 +4,7 @@
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
 ![Version](https://img.shields.io/badge/BOT-1.1.0-gold)
-![Command](https://img.shields.io/badge/COMMAND-V0.7.7f-gold)
+![Command](https://img.shields.io/badge/COMMAND-V1.1-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020)
@@ -12,6 +12,55 @@
 ![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
 **Documentation actualisée — 23 décembre 2026**
+
+
+## Écosystème INTF — référentiel commun
+
+**Documentation synchronisée : 23 décembre 2026.** Les versions sont indépendantes ; elles ne constituent pas une version unique de la suite. Les versions de référence ne prouvent pas la version effectivement déployée.
+
+| Module | Version documentée | Accès | Fonction / validation |
+|---|---|---|---|
+| COMMAND | V1.1 | https://command.intf-rp-officiel.com/ | SSO, Tactical Map ; validation globale |
+| Discord Bot | 1.1.0 | — | Correctifs du 23/12 ; validation des statistiques et présences |
+| RH | V1.3.4 | https://rh.intf-rp-officiel.com/ | Version affichée dans le code RH ; UUID et distinctions |
+| Academy | V0.7.7g (référence) | https://academy.intf-rp-officiel.com/ | Dernière version documentée ; version déployée à confirmer |
+| Management U0 | Non confirmée | https://management.intf-rp-officiel.com/ | Instruction |
+| Rapports | Non confirmée | https://rapports.intf-rp-officiel.com/ | Registre opérationnel |
+| Operations | V1.0 | https://operations.intf-rp-officiel.com/ | Publication de bout en bout à vérifier |
+| Tactical Map | V1.4.3 | https://map.intf-rp-officiel.com/ | Correctifs GM et sauvegarde ; tests requis |
+| Presence | V0.2 (référence) | — | Activation RPC effective à confirmer |
+| Website | Non confirmée | https://www.intf-rp-officiel.com/ | Synchronisation publique à vérifier |
+
+```mermaid
+flowchart TD
+  Discord -->|OAuth2| Command[INTF COMMAND]
+  Command --> RH
+  Command --> Academy
+  Command --> U0[Management U0]
+  Command --> Rapports
+  Command --> Operations
+  Command --> Map[Tactical Map]
+  Command -->|SecurityAPI| Bot[Discord Bot]
+  Operations -->|OperationsAPI| Bot
+  Bot -->|DistinctionsAPI| RH
+  Bot -->|PresenceAPI| Presence
+  Presence -->|SFTP lecture| Arma[Arma Reforger / GTX]
+  Bot <--> Discord
+  RH --> Site[Website]
+  Academy --> Site
+  Rapports --> Site
+  Operations -->|API publique| Site
+  Map -. Export image briefing .-> Operations
+```
+
+Les flèches représentent les intégrations documentées ou prévues, pas une preuve de fonctionnement en production. COMMAND distribue les accès ; chaque module contrôle ses permissions. RH est la référence des identités et distinctions, Academy des qualifications, le bot des votes Discord, Presence des observations de connexion et Operations des briefings. Le site ne consomme que les données publiques autorisées.
+
+### Déploiement coordonné et contrôles
+
+Déployer les fournisseurs RPC avant leurs consommateurs : RH et Presence avant le bot, bot avant Operations et COMMAND (SecurityAPI), Tactical Map avant COMMAND. Les dépendances réciproques existantes doivent rester configurées. Conserver les secrets, migrations, bases et bindings ; inscrire les variables et bindings non secrets dans Wrangler pour éviter leur disparition lors des déploiements GitHub. Vérifier Ready, les logs et un parcours fonctionnel réel. Ne jamais publier les UUID Arma, tokens ou données RH privées.
+
+Points ouverts communs : statistiques mensuelles dans #stat-serveur, pointage avec identité RH liée, activation réelle de PresenceAPI, publication des briefs sur le site, sauvegarde GM de la carte, limitation Spotify HTTP 429. Les tests de production restent nécessaires.
+
 
 ---
 
@@ -489,7 +538,7 @@ La cohérence de la synchronisation sur l'ensemble des fiches reste à surveille
 
 ## 🛡️ Intégration INTF COMMAND
 
-**Version COMMAND : V0.7.7f**
+**Version COMMAND : V1.1**
 
 Depuis la V0.6.7, COMMAND constitue le point central d'authentification de l'organisation.
 
