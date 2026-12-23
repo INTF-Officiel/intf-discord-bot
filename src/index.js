@@ -6,7 +6,7 @@ import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from 
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
-import { operationsTick, handleVote, invalidateRoster, operationsRead } from "./operations.js";
+import { operationsTick, statisticsTick, handleVote, invalidateRoster, operationsRead } from "./operations.js";
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
@@ -258,11 +258,17 @@ export class DiscordBot extends DurableObject {
   async tiktokAuth(request){return tiktokAuth(request,this.env,this.ctx.storage);}
   async securityCenter(actor,input){return securityCenter(this.env,this.ctx.storage,actor,input);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
+  async statisticsTick(){
+    if(this.statisticsRunning)return;
+    this.statisticsRunning=true;
+    try{await statisticsTick(this.env,this.ctx.storage);}catch(e){console.error("INTF statistiques votes",e.message);}
+    finally{this.statisticsRunning=false;}
+  }
   async presenceTick(){
-    if(this.presenceRunning||this.env.PRESENCE_MODE!=='active')return;
+    if(this.presenceRunning)return;
     this.presenceRunning=true;
-    try{return await presenceTick(this.env,this.ctx.storage);}
-    catch{console.error("INTF présence : échec du pointage");}
+    try{const result=await presenceTick(this.env,this.ctx.storage);if(result.status==='disabled')console.warn("INTF présence : configuration inactive ou invalide");return result;}
+    catch(e){console.error("INTF présence : échec du pointage",e.message);}
     finally{this.presenceRunning=false;}
   }
   async refreshReport(userId,input) { console.log("INTF V1.11.2 refreshReport DO"); return managementAdmin(this.env,this.ctx.storage,userId,{action:"refreshReport",id:input.id,n:input.n}); }
@@ -1069,7 +1075,8 @@ export default {
     const bot = env.DISCORD_BOT.get(id);
 
     ctx.waitUntil((async()=>{await bot.recruitPortal();await bot.start();})());
-    if(env.PRESENCE_MODE==="active")ctx.waitUntil(bot.presenceTick());
+    ctx.waitUntil(bot.statisticsTick());
+    ctx.waitUntil(bot.presenceTick());
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {

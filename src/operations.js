@@ -55,7 +55,7 @@ async function checkMessage(env,id){
   if(Date.now()-(checkedMessages.get(id)||0)<600000)return;
   await api(env,`${msgPath}/${id}`);checkedMessages.set(id,Date.now());
 }
-async function report(env,storage,month){const ops=[...(await storage.list({prefix:'op14:'+month})).values()].filter(o=>o.final&&o.status==='confirmed');const rows=new Map();for(const o of ops)for(const m of o.final){const r=rows.get(m.id)||{name:m.name,unit:m.unit,yes:0,no:0,maybe:0,none:0};r.name=m.name;r.unit=m.unit;r[m.vote==='Disponible'?'yes':m.vote==='Absent'?'no':m.vote==='Incertain'?'maybe':'none']++;rows.set(m.id,r);}const lines=[`**INTF — Disponibilités ${month}**`,`${ops.length} opérations confirmées • inscriptions, pas présences réelles.`];for(const unit of Object.keys(ROLES)){lines.push(`\n**${unit}**`);for(const r of [...rows.values()].filter(r=>r.unit===unit).sort((a,b)=>b.yes-a.yes))lines.push(`${r.name.replace(/[\r\n]/g,' ').slice(0,60)} : ${r.yes} dispo / ${r.no} abs. / ${r.maybe} inc. / ${r.none} NR`);}const chunks=[];let chunk='';for(const line of lines){if(chunk.length+line.length>1800){chunks.push(chunk);chunk='';}chunk+=line+'\n';}if(chunk)chunks.push(chunk);const key='report:'+month;const ids=await storage.get(key)||[];for(let i=0;i<chunks.length;i++){const body={content:chunks[i],allowed_mentions:{parse:[]}};if(ids[i])await api(env,`/channels/${STATS}/messages/${ids[i]}`,'PATCH',body);else{const m=await api(env,`/channels/${STATS}/messages`,'POST',body);ids[i]=m.id;await storage.put(key,ids);}}}
+async function report(env,storage,month){const ops=[...(await storage.list({prefix:'op14:'+month})).values()].filter(o=>o.final&&o.status==='confirmed');const rows=new Map();for(const o of ops)for(const m of o.final){const r=rows.get(m.id)||{name:m.name,unit:m.unit,yes:0,no:0,maybe:0,none:0};r.name=m.name;r.unit=m.unit;r[m.vote==='Disponible'?'yes':m.vote==='Absent'?'no':m.vote==='Incertain'?'maybe':'none']++;rows.set(m.id,r);}const lines=[`**INTF — Disponibilités ${month}**`,`${ops.length} opérations confirmées • inscriptions, pas présences réelles.`];for(const unit of Object.keys(ROLES)){lines.push(`\n**${unit}**`);for(const r of [...rows.values()].filter(r=>r.unit===unit).sort((a,b)=>b.yes-a.yes))lines.push(`${r.name.replace(/[\r\n]/g,' ').slice(0,60)} : ${r.yes} dispo / ${r.no} abs. / ${r.maybe} inc. / ${r.none} NR`);}const chunks=[];let chunk='';for(const line of lines){if(chunk.length+line.length>1800){chunks.push(chunk);chunk='';}chunk+=line+'\n';}if(chunk)chunks.push(chunk);const key='report:'+month;const ids=await storage.get(key)||[];for(let i=0;i<chunks.length;i++){const body={content:chunks[i],allowed_mentions:{parse:[]}};if(ids[i]){try{await api(env,`/channels/${STATS}/messages/${ids[i]}`,'PATCH',body);continue;}catch(e){if(e.status!==404)throw e;delete ids[i];await storage.put(key,ids);}}{const m=await api(env,`/channels/${STATS}/messages`,'POST',body);ids[i]=m.id;await storage.put(key,ids);}}}
 const choices=['Disponible','Absent','Incertain'];
 const unitsOf=m=>Object.keys(ROLES).filter(k=>(m.roles||[]).map(String).includes(ROLES[k]));
 const unitOf=m=>unitsOf(m)[0];
@@ -129,7 +129,40 @@ if(minute>=1080&&minute<1260&&o.status!=='cancelled'){const yes=(await get()).so
 if(o.status&&!o.announced){await refresh(env,storage,day,o,await get());await post(env,`<@&${INTF}> ${o.status==='confirmed'?'🟢 Opération confirmée — 21h00':'🔴 Opération annulée : aucun GM disponible. Aucune absence comptabilisée.'} — ${dateLabel(day)}`,[],[INTF]);o.announced=true;await storage.put('op14:'+day,o);}
 if(o.status==='confirmed'&&minute>=1230&&minute<1260&&!o.lastReminder){const ids=(await get()).filter(m=>m.vote==='Disponible').map(m=>m.id);for(let i=0;i<ids.length;i+=50){const g=ids.slice(i,i+50);await post(env,`⏰ Opération à 21h00 : ${g.map(id=>`<@${id}>`).join(' ')}`,g);}o.lastReminder=true;await storage.put('op14:'+day,o);}
 if(minute>=1260&&!o.final&&o.status!=='cancelled'){o.status=o.status||'cancelled';o.final=await get();await storage.put('op14:'+day,o);await refresh(env,storage,day,o,o.final);}});
-if(dow!==1||minute>=480){for(let i=0;i<7;i++){const d=add(monday,i);if(d<day||(d===day&&minute>=1260))continue;const o=await storage.get('op14:'+d)||{};if(o.message){try{await checkMessage(env,o.message);}catch(e){if(e.status!==404)throw e;delete o.message;await storage.put('op14:'+d,o);}}if(o.message&&o.cleaned&&(!o.layout157||await storage.get(`dirty152:${d}`)||(!o.final&&o.status!=='cancelled'&&Date.now()-(o.rolesChecked156||0)>300000))){await locked(d,async()=>{const saved=await storage.get('op14:'+d);if(!saved?.message)return;await refresh(env,storage,d,saved,await snapshot(env,storage,d));saved.layout157=true;saved.rolesChecked156=Date.now();await storage.put('op14:'+d,saved);await storage.delete(`dirty152:${d}`);});return;}if(!o.message||!o.cleaned){await locked(d,async()=>{await create14(env,storage,d,await storage.get('op14:'+d)||{});const saved=await storage.get('op14:'+d);saved.cleaned=true;await storage.put('op14:'+d,saved);});return;}}const key='opening156:'+monday;if(!await storage.get(key)){await api(env,`/channels/${ANNOUNCEMENTS}/messages`,'POST',{content:`<@&${INTF}> 📅 Les inscriptions de la semaine sont ouvertes ! Merci de voter pour chaque journée restante dans <#${CHANNEL}>.`,allowed_mentions:{parse:[],roles:[INTF]}});await storage.put(key,true);}}
-if(minute>=1260&&!await storage.get('reported14:'+day)){await report(env,storage,day.slice(0,7));await storage.put('reported14:'+day,true);}}
+// Publication hebdomadaire prioritaire : lundi 08h00–08h10, heure de Paris.
+if(dow===1&&minute>=480&&minute<=490){
+ const key='opening156:'+monday;
+ for(let i=0;i<7;i++){
+  if(local().day!==monday||local().minute>490)return;
+  const d=add(monday,i);
+  await locked(d,async()=>{
+   const o=await storage.get('op14:'+d)||{};
+   if(o.message){try{await checkMessage(env,o.message);}catch(e){if(e.status!==404)throw e;delete o.message;await storage.put('op14:'+d,o);}}
+   if(!o.message||!o.cleaned){await create14(env,storage,d,o);const saved=await storage.get('op14:'+d);saved.cleaned=true;await storage.put('op14:'+d,saved);}
+  });
+ }
+ await locked('opening:'+monday,async()=>{
+  if(await storage.get(key))return;
+  if(local().day!==monday||local().minute>490)return;
+  for(let i=0;i<7;i++){const o=await storage.get('op14:'+add(monday,i));if(!o?.message||!o.cleaned)return;await checkMessage(env,o.message);}
+  await api(env,`/channels/${ANNOUNCEMENTS}/messages`,'POST',{content:`<@&${INTF}> 📅 Les inscriptions de la semaine sont ouvertes ! Merci de voter pour chaque journée restante dans <#${CHANNEL}>.`,nonce:`opening-${monday}`,enforce_nonce:true,allowed_mentions:{parse:[],roles:[INTF]}});
+  await storage.put(key,true);
+ });
+}
+// Maintenance indépendante : aucune annonce d'ouverture ni création de nouveaux jours.
+if(dow!==1||minute>490){for(let i=0;i<7;i++){
+ const d=add(monday,i);if(d<day||(d===day&&minute>=1260))continue;
+ let maintained=false;
+ await locked(d,async()=>{
+  const o=await storage.get('op14:'+d);if(!o?.message)return;
+  try{await checkMessage(env,o.message);}catch(e){if(e.status!==404)throw e;delete o.message;await storage.put('op14:'+d,o);await create14(env,storage,d,o);maintained=true;return;}
+  if(o.cleaned&&(!o.layout157||await storage.get(`dirty152:${d}`)||(!o.final&&o.status!=='cancelled'&&Date.now()-(o.rolesChecked156||0)>300000))){await refresh(env,storage,d,o,await snapshot(env,storage,d));o.layout157=true;o.rolesChecked156=Date.now();await storage.put('op14:'+d,o);await storage.delete(`dirty152:${d}`);maintained=true;}
+ });
+ if(maintained)break;
+}}
+
+}
+
+export async function statisticsTick(env,storage){const {day,minute}=local();const month=day.slice(0,7);const key='stats-repair:v2:'+month;const slot=day+':'+Math.floor(minute/15);if(await storage.get(key)===slot)return;await report(env,storage,month);await storage.put(key,slot);}
 
 export async function operationsRead(env,storage,day){const o=await storage.get('op14:'+day);if(!o)return {status:'unavailable',members:[]};return {status:o.status||'pending',members:o.final||await snapshot(env,storage,day)};}

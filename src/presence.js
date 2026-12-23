@@ -58,7 +58,7 @@ async function publish(env,storage,channel,result,phase){
  const key=PREFIX+'posted:'+result.day+':'+phase;
  const p=await storage.get(key)||{channel,ids:[]};
  if(p.channel!==channel||p.done)return;
- if(!await privateChannel(env,channel))return;
+ if(!await privateChannel(env,channel)){console.warn('INTF présence : salon non privé ou invalide');return;}
  const chunks=renderReport(result,phase);
  for(let i=0;i<chunks.length;i++){
   if(p.ids[i])continue;
@@ -105,14 +105,16 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
  // Keep fixed snapshots at 21:00 and 22:00, allowing 90 seconds for refresh.
  // If a poll is late or missing report "inconnu", not "absent".
  for(const [phase,target] of [['start',start],['end',end]]){
-  if(now<target+90000||now>target+10*ms)continue;
+  if(now<target+90000)continue;
   const reportKey=PREFIX+'report:'+day+':'+phase;
   let saved=await storage.get(reportKey);
   if(!saved){
+   if(now>target+10*ms)continue;
    saved=report(updated,operation,mapping,phase==='start'?Math.min(now,end-1):now);
    if(saved)await storage.put(reportKey,saved);
   }
   if(saved&&channel)await (deps.publish||publish)(env,storage,channel,saved,phase);
+  else if(saved)console.warn('INTF présence : PRESENCE_REPORT_CHANNEL manquant ou invalide');
  }
  return {status:snapshot?.ok?'sampled':'unavailable'};
 }
