@@ -19,3 +19,17 @@ invocation_logs = true
 type = "Data"
 globs = ["**/*.png", "**/*.ttf"]
 fallthrough = true
+
+[vars]
+PRESENCE_MODE = "active"
+PRESENCE_REPORT_CHANNEL = "1579829545823895732"
+
+[[services]]
+binding = "INTF_PRESENCE"
+service = "intf-presence-test"
+entrypoint = "PresenceAPI"
+
+[[services]]
+binding = "INTF_RH_DISTINCTIONS"
+service = "intf-rh"
+entrypoint = "DistinctionsAPI"
