@@ -81,7 +81,13 @@ async function cleanup(storage,day){
  await storage.put(key,day);
 }
 export async function presenceTick(env,storage,now=Date.now(),deps={}){
- const config=configuration(env);
+ let config;
+ if(env.PRESENCE_MODE==='active'&&env.INTF_RH_DISTINCTIONS){
+  try{
+   const mapping=await env.INTF_RH_DISTINCTIONS.presenceMapping();
+   config=configuration({...env,INTF_PRESENCE:env.INTF_PRESENCE,PRESENCE_MODE:env.PRESENCE_MODE,PRESENCE_REPORT_CHANNEL:env.PRESENCE_REPORT_CHANNEL,PRESENCE_ID_MAP:JSON.stringify(mapping)});
+  }catch(e){console.warn('INTF présence : synchronisation RH indisponible',e.message);return {status:'rh_unavailable'};}
+ }else config=configuration(env);
  if(!config)return {status:'disabled'};
  const {mapping,channel}=config;
  const last=await storage.get(PREFIX+'attempt');

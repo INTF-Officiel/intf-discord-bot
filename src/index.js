@@ -479,6 +479,7 @@ export class DiscordBot extends DurableObject {
   }
 
   async start() {
+    await this.statisticsTick();
     await this.ctx.storage.setAlarm(Date.now() + 30000);
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
@@ -1075,7 +1076,6 @@ export default {
     const bot = env.DISCORD_BOT.get(id);
 
     ctx.waitUntil((async()=>{await bot.recruitPortal();await bot.start();})());
-    ctx.waitUntil(bot.statisticsTick());
     ctx.waitUntil(bot.presenceTick());
   }
 };
