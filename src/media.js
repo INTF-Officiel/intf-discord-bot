@@ -6,7 +6,7 @@ const ARTIST='7kqTlMxbcH4ZICtEkCj97R';
 const KEY='media:v1:';
 async function json(url, options={}) {
   const r=await fetch(url,options);
-  if(!r.ok) throw Error('HTTP '+r.status+' '+new URL(url).hostname);
+  if(!r.ok){const e=Error('HTTP '+r.status+' '+new URL(url).hostname);e.status=r.status;e.host=new URL(url).hostname;e.retryAfter=r.headers.get('Retry-After');throw e;}
   console.log('[MEDIA] '+new URL(url).hostname+' HTTP '+r.status); return r.json();
 }
 async function token(url, params, headers={}) {
@@ -116,6 +116,10 @@ async function tiktok(env,storage,account,secret){
 }
 async function spotify(env,storage){
   if(!env.SPOTIFY_CLIENT_ID||!env.SPOTIFY_CLIENT_SECRET){console.log('[SPOTIFY] Identifiants manquants');return;}
+  const nextKey=KEY+'spotify:next';const now=Date.now();
+  if(now<(await storage.get(nextKey)||0))return;
+  await storage.put(nextKey,now+900000);
+  try{
   const t=await token('https://accounts.spotify.com/api/token',{grant_type:'client_credentials'},{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID+':'+env.SPOTIFY_CLIENT_SECRET)});
   const result=await json('https://api.spotify.com/v1/artists/'+ARTIST+'/albums?include_groups=album,single&market=FR&limit=10',{headers:{Authorization:'Bearer '+t.access_token}});
   if(!Array.isArray(result.items))throw Error('Spotify response invalid'); console.log('[SPOTIFY] '+result.items.length+' sorties récupérées');
@@ -124,6 +128,7 @@ async function spotify(env,storage){
     if(a.images?.[0]?.url)embed.image={url:a.images[0].url};
     await announce(env,MEDIA,'spotify',a.id,embed,'Écouter sur Spotify');
   });
+  }catch(e){if(e.status!==429||!['api.spotify.com','accounts.spotify.com'].includes(e.host))throw e;const seconds=Number(e.retryAfter);const delay=Math.max(900000,Number.isFinite(seconds)?seconds*1000:0,Date.parse(e.retryAfter||'')-Date.now()||0);await storage.put(nextKey,Date.now()+delay);console.warn('[SPOTIFY] HTTP 429 : pause '+Math.ceil(delay/60000)+' min');}
 }
 export async function mediaTick(env,storage){
   const now=Date.now();const last=await storage.get(KEY+'last')||0;

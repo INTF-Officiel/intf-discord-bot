@@ -81,14 +81,21 @@ async function cleanup(storage,day){
  await storage.put(key,day);
 }
 export async function presenceTick(env,storage,now=Date.now(),deps={}){
- let config;
- if(env.PRESENCE_MODE==='active'&&env.INTF_RH_DISTINCTIONS){
-  try{
-   const mapping=await env.INTF_RH_DISTINCTIONS.presenceMapping();
-   config=configuration({...env,INTF_PRESENCE:env.INTF_PRESENCE,PRESENCE_MODE:env.PRESENCE_MODE,PRESENCE_REPORT_CHANNEL:env.PRESENCE_REPORT_CHANNEL,PRESENCE_ID_MAP:JSON.stringify(mapping)});
-  }catch(e){console.warn('INTF présence : synchronisation RH indisponible',e.message);return {status:'rh_unavailable'};}
- }else config=configuration(env);
- if(!config)return {status:'disabled'};
+ const fail=(reason)=>{console.warn('INTF présence : '+reason);return {status:'disabled',reason};};
+ if(env.PRESENCE_MODE!=='active')return fail('mode_inactive');
+ if(!env.INTF_PRESENCE)return fail('presence_binding_missing');
+ let raw;
+ if(env.INTF_RH_DISTINCTIONS){
+  try{raw=await env.INTF_RH_DISTINCTIONS.presenceMapping();}
+  catch{return fail('rh_rpc_unavailable');}
+ }else{
+  try{raw=JSON.parse(env.PRESENCE_ID_MAP||'{}');}catch{return fail('mapping_json_invalid');}
+ }
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return fail('mapping_invalid');
+ if(!Object.keys(raw).length)return fail(env.INTF_RH_DISTINCTIONS?'rh_no_linked_members':'mapping_empty');
+ // Do not spread Cloudflare env or inspect RPC proxy method types.
+ const config=configuration({PRESENCE_MODE:'active',INTF_PRESENCE:{snapshot(){}},PRESENCE_REPORT_CHANNEL:env.PRESENCE_REPORT_CHANNEL,PRESENCE_ID_MAP:JSON.stringify(raw)});
+ if(!config)return fail('mapping_invalid_or_duplicate');
  const {mapping,channel}=config;
  const last=await storage.get(PREFIX+'attempt');
  if(!due(now,last))return {status:'duplicate'};
@@ -98,7 +105,8 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
  let state=await storage.get(key);
  if(!state||state.version!==version)state={...blank(day),version};
  let snapshot;
- try{snapshot=await env.INTF_PRESENCE.snapshot();}catch{snapshot=null;}
+ try{snapshot=await env.INTF_PRESENCE.snapshot();}catch{snapshot=null;console.warn('INTF présence : snapshot_rpc_failed');}
+ if(snapshot&&!snapshot.ok)console.warn('INTF présence : snapshot_unavailable',String(snapshot.stage||'unknown').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80));
  const sampledAt=deps.clock?deps.clock():Date.now();
  const updated=capture(state,snapshot,mapping,sampledAt);
  if(updated!==state)await storage.put(key,updated);

@@ -267,7 +267,7 @@ export class DiscordBot extends DurableObject {
   async presenceTick(){
     if(this.presenceRunning)return;
     this.presenceRunning=true;
-    try{const result=await presenceTick(this.env,this.ctx.storage);if(result.status==='disabled')console.warn("INTF présence : configuration inactive ou invalide");return result;}
+    try{const result=await presenceTick(this.env,this.ctx.storage);return result;}
     catch(e){console.error("INTF présence : échec du pointage",e.message);}
     finally{this.presenceRunning=false;}
   }
