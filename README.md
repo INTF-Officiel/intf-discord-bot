@@ -3,15 +3,15 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-V0.7.9a-gold)
+![Version](https://img.shields.io/badge/BOT-1.1.0-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V0.7.7f-gold)
-![Status](https://img.shields.io/badge/STATUS-BETA_OPERATIONAL-green)
+![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020)
 ![Hosting](https://img.shields.io/badge/HOSTING-24%2F7-blue)
 ![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
-**Documentation actualisée — 17 décembre 2026**
+**Documentation actualisée — 23 décembre 2026**
 
 ---
 
@@ -72,6 +72,8 @@ flowchart TD
     B <--> G
     B <--> H
     B <--> I
+    B --> P[INTF Presence]
+    P --> Q[Serveur Arma Reforger]
     I --> J
     E --> J[Site officiel INTF]
     F --> J
@@ -156,7 +158,7 @@ Le bot assure actuellement la planification hebdomadaire et la gestion des dispo
 
 ### Planning hebdomadaire
 
-- Publication automatique le lundi à 08h00.
+- Publication des sept sondages le lundi entre 08h00 et 08h10 (Europe/Paris). Annonce d’ouverture après publication des sept sondages. Validation du prochain cycle hebdomadaire requise.
 - Planning du lundi au dimanche.
 - Opération principale LORE le mercredi.
 - Opérations secondaires selon les besoins.
@@ -199,14 +201,16 @@ Toutes les heures sont exprimées selon le fuseau Europe/Paris.
 
 | Heure | Action |
 |---|---|
-| Lundi — 08h00 | Publication du planning hebdomadaire |
+| Lundi — 08h00–08h10 | Publication des sept sondages puis annonce d’ouverture |
 | 12h00 | Rappel des disponibilités |
 | 17h00 | Rappel aux Game Masters |
 | 18h00 | Confirmation ou annulation de l'opération |
 | 20h30 | Rappel aux participants inscrits |
 | 21h00 | Début prévu et clôture des inscriptions |
 
-### Statistiques
+### Statistiques des votes
+
+**Correctif du 23 décembre :** actualisation par créneau de 15 minutes et restauration du message supprimé ; appel interne depuis le bot pour éviter l’erreur RPC externe `statisticsTick`. Publication effective à vérifier dans `#stat-serveur`.
 
 - Suivi mensuel des disponibilités.
 - Historique des inscriptions.
@@ -214,6 +218,30 @@ Toutes les heures sont exprimées selon le fuseau Europe/Paris.
 - Suivi de la présence des Game Masters.
 
 Le module web [INTF Operations](https://operations.intf-rp-officiel.com/) est intégré à COMMAND. Les votes Discord restent la source des disponibilités. Les GM et fondateurs gèrent les briefings, les membres consultent les briefings publiés. La publication Discord et site officiel est intégrée ; sa validation de bout en bout reste à confirmer. Les disponibilités ne constituent pas une preuve de présence en jeu.
+
+---
+
+## 📊 INTF PRESENCE — Pointage réel Arma Reforger
+
+**Statut : 🟠 Intégré au code, validation en production en attente.**
+
+Le suivi des connexions est distinct des votes Discord. Le bot interroge le service `intf-presence-test` via `PresenceAPI.snapshot()` et rapproche les identifiants des membres avec les UUID Arma renseignés dans RH.
+
+- Échantillonnage via les cycles du bot ; pointages de référence à 21h00 et 22h00, heure de Paris.
+- Fenêtre de publication et de rattrapage jusqu’à 22h10.
+- Première présence observée et bilan nominatif dans le salon privé `#stat-serveur` (`1579829545823895732`).
+- Distinction entre présence observée, non observée, identité non liée et résultat indéterminé.
+- Une absence d’observation ne prouve pas une absence en jeu ; les votes restent inchangés.
+- Correspondances récupérées via `INTF_RH_DISTINCTIONS.presenceMapping()` ; `PRESENCE_ID_MAP` constitue une configuration manuelle lorsque la liaison RH n’est pas utilisée.
+- UUID à renseigner dans les fiches RH, sans publication sur le site ni dans les annonces publiques.
+
+Le dernier avertissement « configuration inactive ou invalide » a été observé après disparition des variables et bindings lors du déploiement GitHub. La configuration permanente ci-dessous doit être déployée puis testée avec au moins une identité liée.
+
+## 🎖️ Distinctions militaires
+
+**Statut : 🟠 Synchronisation intégrée, contrôle après redéploiement requis.**
+
+RH constitue la source des distinctions. Le bot synchronise les huit rôles de médailles et le rôle d’en-tête, retire les rôles devenus obsolètes et publie les changements dans le salon dédié. Le cycle est limité à environ deux minutes. Le service `INTF_RH_DISTINCTIONS` utilise l’entrypoint `DistinctionsAPI` et sa méthode `snapshot()`. Les distinctions en jeu restent une évolution distincte.
 
 ---
 
@@ -498,7 +526,7 @@ Le diagnostic permet de consulter les rôles reconnus et les autorisations du co
 
 ## 🤖 Panneaux permanents Discord
 
-**Version du bot : V0.7.9a — SECURITY TEST MODE**
+**Version technique du paquet : 1.1.0 — historique fonctionnel V0.8.0c et correctifs du 23 décembre 2026.**
 
 Les salons spécialisés sont conservés afin de préserver l'organisation du serveur Discord.
 
@@ -578,7 +606,7 @@ Commande `/security-test` dans le salon de modération, réservée aux rôles Fo
 
 ## 📡 INTF MEDIA
 
-Notifications Twitch, Spotify et TikTok via `src/media.js`. Configuration documentée dans `MEDIA-SETUP.md` et `MEDIA-V1.1.md`. Les sources non configurées sont ignorées ; les jetons TikTok nécessitent un renouvellement manuel. Les annonces Twitch peuvent être actualisées à la fin du live. Les limitations API externes restent à surveiller, notamment Spotify HTTP 429 observé le 16 décembre. Ne jamais publier les secrets.
+Notifications Twitch, Spotify et TikTok via `src/media.js`. Configuration documentée dans `MEDIA-SETUP.md` et `MEDIA-V1.1.md`. Les sources non configurées sont ignorées ; les jetons TikTok nécessitent un renouvellement manuel. Les annonces Twitch peuvent être actualisées à la fin du live. Les limitations API externes restent à surveiller, notamment Spotify HTTP 429 observé les 16 et 23 décembre. Respect de Retry-After, espacement des requêtes et isolation des erreurs : améliorations à vérifier ou à intégrer, non validées à ce jour. Ne jamais publier les secrets.
 
 ---
 
@@ -639,6 +667,7 @@ L'écosystème fonctionne entièrement dans le cloud, sans nécessiter d'ordinat
 | Service | Responsabilité |
 |---|---|
 | intf-discord-bot | Automatisations Discord |
+| intf-presence-test | Source des observations de connexion Arma Reforger |
 | intf-command | Authentification centralisée |
 | INTF RH | Gestion du personnel |
 | INTF Academy | Formations et qualifications |
@@ -673,6 +702,10 @@ Structure historique principale du bot :
 | `src/birthday.js` | Anniversaires et panneau permanent |
 | `src/security.js` | Détection et interventions de modération |
 | `src/media.js` | Notifications Twitch, Spotify et TikTok |
+| `src/presence.js` | Pointage réel et synchronisation RH |
+| `src/presence-logic.js` | Logique de rapprochement et de présence |
+| `src/distinctions.js` | Synchronisation des distinctions |
+| `src/media-filter.js` | Filtrage multimédia Discord |
 | `src/tickets.js` | Gestion des tickets |
 | `src/render-init.js` | Initialisation graphique |
 | `welcome.png` | Visuel de bienvenue |
@@ -713,7 +746,51 @@ npx wrangler deploy
 
 Le Service Binding historique `INTF_BOT` permet la communication entre le portail Management et le bot.
 
-Les configurations propres à chaque Worker doivent être conservées lors des mises à jour.
+Les configurations propres à chaque Worker doivent être conservées lors des mises à jour. Les variables non secrètes et les Service Bindings doivent être déclarés dans `wrangler.toml` : les ajouts manuels au tableau de bord ont disparu lors du déploiement du 23 décembre.
+
+### Configuration permanente du bot
+
+```toml
+name = "intf-discord-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+
+[[durable_objects.bindings]]
+name = "DISCORD_BOT"
+class_name = "DiscordBot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DiscordBot"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[[rules]]
+type = "Data"
+globs = ["**/*.png", "**/*.ttf"]
+fallthrough = true
+
+[vars]
+PRESENCE_MODE = "active"
+PRESENCE_REPORT_CHANNEL = "1579829545823895732"
+
+[[services]]
+binding = "INTF_PRESENCE"
+service = "intf-presence-test"
+entrypoint = "PresenceAPI"
+
+[[services]]
+binding = "INTF_RH_DISTINCTIONS"
+service = "intf-rh"
+entrypoint = "DistinctionsAPI"
+```
+
+Déployer RH avant le bot pour cette mise à jour. Après le statut Ready, vérifier les deux variables, les trois bindings, les logs Cron, les statistiques et le pointage. Le statut Ready ne constitue pas une validation fonctionnelle. Ne jamais placer les secrets dans ce fichier.
 
 ---
 
@@ -731,6 +808,7 @@ Les configurations propres à chaque Worker doivent être conservées lors des m
 - Protection des évaluations individuelles.
 - Conservation des historiques.
 - Protection contre les doublons.
+- Confidentialité des UUID Arma et des correspondances Discord/RH ; accès réservé aux personnels habilités.
 
 Aucun secret, token ou dossier administratif privé ne doit être publié dans les dépôts GitHub.
 
@@ -778,6 +856,8 @@ Les tests fonctionnels réalisés ne constituent pas un audit de sécurité exha
 | V0.7.8a — BOT | Panneau anniversaire interactif |
 | V0.7.9 — BOT | INTF SECURITY |
 | V0.7.9a — BOT | Security Test Mode |
+| V0.8.0 / V0.8.0c | Security Center et suivi des incidents |
+| 23/12/2026 — paquet 1.1.0 | Sondages, statistiques, pointage RH, configuration persistante |
 
 La numérotation historique V1.x du bot est conservée à titre documentaire. Les versions récentes utilisent la nomenclature de l'écosystème INTF COMMAND.
 
@@ -792,7 +872,12 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 | Recrutement | 🟢 Opérationnel |
 | Création des fiches individuelles | 🟢 Fonctionnement testé |
 | Ressources humaines | 🟢 Opérationnel |
-| Planning hebdomadaire | 🟢 Opérationnel |
+| Planning hebdomadaire | 🟠 Correctif déployé — prochain lundi à vérifier |
+| Statistiques mensuelles des votes | 🟠 Correctif RPC — publication à vérifier |
+| Présence réelle Arma | 🟠 Configuration et test RH à valider |
+| Distinctions RH / Discord | 🟠 Liaison à vérifier après déploiement |
+| Spotify | 🟠 HTTP 429 observé |
+| Configuration Wrangler permanente | 🟠 Déploiement à confirmer |
 | Votes opérationnels | 🟢 Opérationnel |
 | Briefings immersifs | 🟢 Opérationnel |
 | Rappels opérationnels | 🟠 Surveillance |
@@ -885,9 +970,11 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 - [x] Création des missions depuis le portail
 - [x] Briefings depuis COMMAND
 - [ ] Gestion des groupes opérationnels
-- [ ] Synchronisation des présences
+- [x] Intégration du code de synchronisation des présences RH
+- [ ] Validation du pointage réel en production
 - [x] Historique des missions
-- [ ] Statistiques opérationnelles avancées
+- [x] Correctif des statistiques mensuelles des votes
+- [ ] Validation des statistiques et statistiques opérationnelles avancées
 
 ### Phase 6 — Évolutions futures
 
@@ -902,6 +989,24 @@ La numérotation historique V1.x du bot est conservée à titre documentaire. Le
 - [ ] Audit de sécurité
 - [ ] Documentation complète
 - [ ] Version stable de l'écosystème COMMAND V1.0
+
+---
+
+## V0.8.0 — SECURITY CENTER
+
+Accès COMMAND `/module/security`, réservé aux rôles Fondateur et Admin, vérifiés en direct par le bot. Historique limité, simulations séparées, configuration des seuils et actions confirmées. Pas de liste temps réel des sanctions actives. Déployer le BOT avant COMMAND. Binding COMMAND `INTF_SECURITY` → `intf-discord-bot`, entrypoint `SecurityAPI`. Tests en production requis.
+
+
+## V0.8.0c — Incident Tracking
+Prise en charge explicite par un administrateur, distincte des sanctions. Journaux avec noms Discord et actions traduites. Les anciennes interventions sont résolues dans la limite de 20 identités par consultation ; identifiant conservé en secours. Aucun nouveau binding. Tests en production requis.
+
+## Filtre multimédia Discord
+
+Salon protégé : `1338547634217947187`. Les messages humains sans lien HTTP(S), média joint ou sticker sont supprimés, y compris après modification. Les bots et webhooks sont exemptés. Avertissement temporaire de 10 secondes, avec nettoyage de secours au prochain cycle du bot. Permissions requises : Voir le salon, Lire les anciens messages, Envoyer des messages, Intégrer des liens, Gérer les messages. Activer Message Content Intent dans le portail Discord. Aucun changement dans INTF Command.
+
+
+## Briefing Discord — mise à jour
+Embed structuré, GM, image jointe et liens de consultation. Le message existant est actualisé via son ID. Le lien visuel ouvre une image fixe, pas une carte interactive.
 
 ---
 
@@ -924,20 +1029,3 @@ Infrastructure autonome, modulaire et évolutive.
 **AUTOMATED MILITARY MANAGEMENT SYSTEM**
 
 © 2026 INTF OFFICIEL — Tous droits réservés.
-
-
-## V0.8.0 — SECURITY CENTER
-
-Accès COMMAND `/module/security`, réservé aux rôles Fondateur et Admin, vérifiés en direct par le bot. Historique limité, simulations séparées, configuration des seuils et actions confirmées. Pas de liste temps réel des sanctions actives. Déployer le BOT avant COMMAND. Binding COMMAND `INTF_SECURITY` → `intf-discord-bot`, entrypoint `SecurityAPI`. Tests en production requis.
-
-
-## V0.8.0c — Incident Tracking
-Prise en charge explicite par un administrateur, distincte des sanctions. Journaux avec noms Discord et actions traduites. Les anciennes interventions sont résolues dans la limite de 20 identités par consultation ; identifiant conservé en secours. Aucun nouveau binding. Tests en production requis.
-
-## Filtre multimédia Discord
-
-Salon protégé : `1338547634217947187`. Les messages humains sans lien HTTP(S), média joint ou sticker sont supprimés, y compris après modification. Les bots et webhooks sont exemptés. Avertissement temporaire de 10 secondes, avec nettoyage de secours au prochain cycle du bot. Permissions requises : Voir le salon, Lire les anciens messages, Envoyer des messages, Intégrer des liens, Gérer les messages. Activer Message Content Intent dans le portail Discord. Aucun changement dans INTF Command.
-
-
-## Briefing Discord — mise à jour
-Embed structuré, GM, image jointe et liens de consultation. Le message existant est actualisé via son ID. Le lien visuel ouvre une image fixe, pas une carte interactive.
