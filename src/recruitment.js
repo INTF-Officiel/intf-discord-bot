@@ -218,3 +218,50 @@ export async function resetRecruitment(env,storage,actor,member,inv){
     return {ok:true,deletedAnnouncements:matches.length};
  });
 }
+
+// Read only the live recruitment state. Never expose the full Discord role list.
+export async function recruitInspect(env,storage,actor,member){
+ await authorize(env,actor);
+ if(!ID.test(member||'')||member===actor)throw Error('Invalid candidate');
+ return locked(member,async()=>{
+  const m=await request(env,path(member));assertCandidate(m,member);
+  const d=integrated(m);
+  if(d){const match=d.nick.match(/^U0 \| (.+) ((?:[1-9]|[12][0-9]|30)U0)$/);return {ok:true,state:'integrated',details:{rp:match[1],call:match[2],unit:d.unit}};}
+  if(m.roles.includes(RECRUIT)&&!m.roles.includes(U0))return {ok:true,state:'recruit'};
+  return {ok:true,state:'incomplete'};
+ });
+}
+// Only RH owners may correct an already integrated U0. Match the old or the
+// requested identity, so a lost response is safe to retry and transfers are protected.
+export async function recruitCorrect(env,storage,actor,input){
+ if(!SPECIAL.includes(actor))throw Error('RH access denied');
+ await authorize(env,actor);
+ const {member,nick,unit,previousNick,previousUnit}=input||{};
+ validate(member,actor,nick,unit);validate(member,actor,previousNick,previousUnit);
+ return locked(member,async()=>{
+  const m=await request(env,path(member));assertCandidate(m,member);
+  if(m.roles.some(x=>['1338482672951103498','1338481471165562883','1338481431285989397','1338481376231559208','1338481323618074634','1338481281947930634','1338481254428967012','1338481180802285608'].includes(x)))throw Error('Membre protégé');
+  const previous=exact(m,previousNick,previousUnit),desired=exact(m,nick,unit);
+  if(!previous&&!desired)throw Error('Discord ne correspond ni à l’ancienne intégration ni à la correction demandée.');
+  let record=await storage.get(key(member));
+  if(!record||record.joinedAt!==(m.joined_at??null))record=freshRecord(m,previousNick,previousUnit,true);
+  // Preserve the acceptance announcement checkpoint: a correction is not a new acceptance.
+  if(!desired){
+   const roles=[...new Set([...m.roles.filter(x=>!Object.values(ORIENTATION).includes(x)),ORIENTATION[unit]])];
+   const changed=await request(env,path(member),'PATCH',{roles,nick});assertCandidate(changed,member);
+   if(!exact(changed,nick,unit))throw Error('Correction Discord non confirmée');
+  }
+  record.nick=nick;record.unit=unit;record.status='applied';record.appliedAt??=Date.now();delete record.error;
+  await storage.put(key(member),record);
+  return {ok:true,alreadyApplied:desired};
+ });
+}
+export async function recruitResetPending(env,storage,actor,member){
+ await authorize(env,actor);
+ if(!ID.test(member||'')||member===actor)throw Error('Invalid candidate');
+ return locked(member,async()=>{
+  const m=await request(env,path(member));assertCandidate(m,member);
+  if(!m.roles.includes(RECRUIT)||m.roles.includes(U0))throw Error('Le membre n’est plus Recrue : relancer l’acceptation.');
+  await storage.delete(key(member));return {ok:true};
+ });
+}

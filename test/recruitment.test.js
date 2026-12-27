@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {recruitDecision,recruitAnnounce,retryRecruitment,clearRecruitRetry} from '../src/recruitment.js';
+import {recruitDecision,recruitAnnounce,retryRecruitment,clearRecruitRetry,recruitInspect,recruitCorrect,recruitResetPending} from '../src/recruitment.js';
 const actor='692422381385416775',member='123456789012345678',bot='223456789012345678';
 const RECRUIT='1338530901566427217',U0='1545044324998185030',INTF='1338770019798089749',ALPHA='1338480305916350464',BRAVO='1549402263934476318';
 const nick='U0 | John Campbell 1U0';
@@ -118,5 +118,34 @@ test('simultaneous RPCs result in single role PATCH and single announcement',asy
   await Promise.all([f.decision(),f.decision()]);
   await Promise.all([f.announce(),f.announce()]);
   assert.equal(f.calls.patch,1);assert.equal(f.calls.post,1);
+ }finally{f.restore();}
+});
+
+test('live inspection and safe correction of accepted U0 preserve welcome checkpoint',async()=>{
+ const f=fixture();
+ try{
+  assert.equal((await recruitInspect(f.env,f.store,actor,member)).state,'recruit');
+  await f.decision();await f.announce();
+  const live=await recruitInspect(f.env,f.store,actor,member);
+  assert.deepEqual(live.details,{rp:'John Campbell',call:'1U0',unit:'ALPHA'});
+  const data={member,nick:'U0 | John Campbell 2U0',unit:'BRAVO',previousNick:nick,previousUnit:'ALPHA'};
+  assert.equal((await recruitCorrect(f.env,f.store,actor,data)).alreadyApplied,false);
+  assert.equal((await recruitCorrect(f.env,f.store,actor,data)).alreadyApplied,true);
+  assert.equal(f.calls.patch,2);
+  assert.equal(f.target().roles.includes(BRAVO),true);
+  assert.equal(f.target().roles.includes(ALPHA),false);
+  assert.equal((await f.announce()).alreadyAnnounced,true);assert.equal(f.calls.post,1);
+  await assert.rejects(recruitCorrect(f.env,f.store,actor,{...data,nick:'U0 | John Campbell 3U0'}),/correspond/);
+ }finally{f.restore();}
+});
+
+test('reset pending clears only bot retry record, never demotes an integrated member',async()=>{
+ const f=fixture();
+ try{
+  f.failPatch();await assert.rejects(f.decision(),/503/);
+  assert.equal((await recruitResetPending(f.env,f.store,actor,member)).ok,true);
+  await assert.rejects(f.retry(false),/Aucune acceptation/);
+  await f.decision();
+  await assert.rejects(recruitResetPending(f.env,f.store,actor,member),/plus Recrue/);
  }finally{f.restore();}
 });

@@ -1,4 +1,4 @@
-import { recruitDecision, recruitAnnounce, resetRecruitment, registerRecruitmentRetry, recruitmentInteraction } from "./recruitment.js";
+import { recruitDecision, recruitAnnounce, recruitInspect, recruitCorrect, recruitResetPending, resetRecruitment, registerRecruitmentRetry, recruitmentInteraction } from "./recruitment.js";
 import { presenceTick } from "./presence.js";
 import { mediaFilterEvent, mediaFilterCleanup } from "./media-filter.js";
 import { distinctionsTick } from "./distinctions.js";
@@ -260,6 +260,9 @@ export class DiscordBot extends DurableObject {
   async securityCenter(actor,input){return securityCenter(this.env,this.ctx.storage,actor,input);}
   async recruitDecision(actor,input){return recruitDecision(this.env,this.ctx.storage,actor,input);}
   async recruitAnnounce(actor,member){return recruitAnnounce(this.env,this.ctx.storage,actor,member);}
+  async recruitInspect(actor,member){return recruitInspect(this.env,this.ctx.storage,actor,member);}
+  async recruitCorrect(actor,input){return recruitCorrect(this.env,this.ctx.storage,actor,input);}
+  async recruitResetPending(actor,member){return recruitResetPending(this.env,this.ctx.storage,actor,member);}
   async rhResetRecruit(actor,member,inv){return resetRecruitment(this.env,this.ctx.storage,actor,member,inv);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async statisticsTick(){
@@ -1069,7 +1072,7 @@ export default {
       return Response.json(await bot.recruitStatus(),{headers:{'Cache-Control':'no-store'}});
     }
     return new Response(
-      "INTF — Bot Discord V1.2.0 actif. " +
+      "INTF — Bot Discord V1.2.1 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
@@ -1104,6 +1107,15 @@ export class ManagementAPI extends WorkerEntrypoint {
   }
   async recruitAnnounce(actor,member){
     return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitAnnounce(actor,member);
+  }
+  async recruitInspect(actor,member){
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitInspect(actor,member);
+  }
+  async recruitCorrect(actor,input){
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitCorrect(actor,input);
+  }
+  async recruitResetPending(actor,member){
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitResetPending(actor,member);
   }
   async rhRoleInventory(actor) {
     if (!['692422381385416775','340891176578187265'].includes(actor)) throw Error('RH access denied');

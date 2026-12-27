@@ -3,7 +3,7 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-1.2.0-gold)
+![Version](https://img.shields.io/badge/BOT-1.2.1-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V1.1-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
@@ -26,7 +26,7 @@ Voir [MAJ-V1.2.0.md](MAJ-V1.2.0.md) pour le déploiement, les nouveaux seuils et
 | Module | Version documentée | Accès | Fonction / validation |
 |---|---|---|---|
 | COMMAND | V1.1 | https://command.intf-rp-officiel.com/ | SSO, Tactical Map ; validation globale |
-| Discord Bot | 1.2.0 | — | Présences, recrutement, security ; validation Discord requise |
+| Discord Bot | 1.2.1 | — | Présences, recrutement, security ; validation Discord requise |
 | RH | V1.3.4 | https://rh.intf-rp-officiel.com/ | Version affichée dans le code RH ; UUID et distinctions |
 | Academy | V0.7.7g (référence) | https://academy.intf-rp-officiel.com/ | Dernière version documentée ; version déployée à confirmer |
 | Management U0 | Non confirmée | https://management.intf-rp-officiel.com/ | Instruction |
@@ -1086,3 +1086,6 @@ Infrastructure autonome, modulaire et évolutive.
 
 ### Diagnostic présence
 Chaque cycle accepté (au maximum une fois par minute) journalise `mapping_ok` (source et nombre de membres liés), puis `snapshot_ok` (joueurs, correspondances et non-correspondances) si le relevé est accepté. `snapshot_not_accepted` indique un relevé non retenu (ancien, répété ou incohérent). Aucun UUID individuel n’est journalisé. Le RPC RH renvoie uniquement les correspondances Discord/Arma, sans unité.
+
+## V1.2.1 — Compatibilité RH V1.3.5
+Ajout des RPC privés recruitInspect (lecture état candidature) et recruitCorrect (correction U0 par responsables RH uniquement, avec vérification de l’ancienne identité et reprise idempotente). Aucun binding ni migration à modifier.
