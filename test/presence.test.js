@@ -31,7 +31,7 @@ test('all-day poll and no re-poll in same minute, no change to voting data',asyn
  assert.equal(e.rows[1].vote,'Absent');assert.equal(e.rows[1].end,'online');
  assert.equal(e.rows[0].dayFirst,at-36000000);assert.equal(f.notices.length,0);
  assert.deepEqual(f.storage.get('op14:'+day),votes);
- assert.ok(renderReport(e,'end').join('').includes('Vote : Absent'));
+ assert.ok(JSON.stringify(renderReport(e,'end')).includes('🔴 Absent'));
 });
 test('cancelled or not finalized never produces report; empty/missing service never implies nonattendance',async()=>{
  const f=fixture();f.storage.set('op14:'+day,{status:'cancelled',final:[]});
@@ -53,7 +53,7 @@ test('publishing fails closed for public channel and deduplicates private report
  f.env.INTF_PRESENCE.snapshot=async()=>({ok:true,updated:new Date(current).toISOString(),players:1,gameIds:[x]});
  const original=globalThis.fetch;
  globalThis.fetch=async(url,options)=>{
-  if(options.method==='POST'){posts++;const body=JSON.parse(options.body);assert.deepEqual(body.allowed_mentions,{parse:[]});assert.equal(body.enforce_nonce,true);return Response.json({id:'m'+posts});}
+  if(options.method==='POST'){posts++;const body=JSON.parse(options.body);assert.deepEqual(body.allowed_mentions,{parse:[]});assert.equal(body.enforce_nonce,true);assert.equal(body.embeds.length,1);assert.ok(body.embeds[0].title.includes("POINTAGE"));return Response.json({id:'m'+posts});}
   return Response.json({guild_id:'1338461153847672856',type:0,permission_overwrites:hidden?[{type:0,id:'1338461153847672856',deny:'1024'}]:[]});
  };
  try{
@@ -71,4 +71,23 @@ test('RH mapping and accepted snapshot emit aggregate diagnostics without identi
  assert.deepEqual(JSON.parse(logs[0][1]),{source:'RH',linkedMembers:2});
  assert.deepEqual(JSON.parse(logs[1][1]),{players:2,matched:1,unmatched:1});
  assert.ok(!JSON.stringify(logs).includes(x));
+});
+test('compact report groups frozen units, no nonvoter entries or pings, preserves uncertainty',()=>{
+ const rows=[
+  {id:a,name:'Cowboy',unit:'BRAVO',vote:'Disponible',start:'online',end:'not_observed',attendance:'observed',observedMinutes:12},
+  {id:b,name:'Étoile',units:['GM','ALPHA'],vote:'Absent',start:'unknown',end:'unknown',attendance:'unknown'},
+  {id:'323456789012345678',name:'Invisible',unit:'U0',vote:'Sans réponse',start:'online',attendance:'observed'},
+  {id:'423456789012345678',name:'Recrue',unit:'U0',vote:'Incertain',start:'unmapped',end:'unmapped',attendance:'unmapped'}
+ ];
+ const out=renderReport({day,rows,complete:false},'end'),json=JSON.stringify(out);
+ assert.equal(out.length,1);assert.ok(json.includes('ALPHA'));assert.ok(json.includes('BRAVO'));assert.ok(json.includes('U0'));
+ assert.ok(json.includes('Cowboy'));assert.ok(json.includes('12 min'));assert.ok(json.includes('Non déterminé'));assert.ok(json.includes('Non lié'));
+ assert.ok(!json.includes('Invisible'));assert.ok(json.includes('1 sans vote'));assert.ok(!json.includes('<@'));
+});
+test('large roster stays within Discord embed limits and every voter appears exactly once',()=>{
+ const rows=Array.from({length:500},(_,i)=>({id:String(100000000000000000n+BigInt(i)),name:'Opérateur '+i+' '+ 'A'.repeat(60),unit:'BRAVO',vote:'Disponible',start:'online',end:'online',attendance:'observed',observedMinutes:50}));
+ const out=renderReport({day,rows,complete:true},'end');
+ assert.ok(out.length>1);
+ for(const e of out){assert.ok(e.fields.length<=25);assert.ok(e.fields.every(f=>f.value.length<=1024&&f.name.length<=256));assert.ok(e.title.length+e.description.length+e.footer.text.length+e.fields.reduce((n,f)=>n+f.name.length+f.value.length,0)<=6000);}
+ assert.equal(out.flatMap(e=>e.fields).flatMap(f=>f.value.match(/\*\*Opérateur /g)||[]).length,500);
 });

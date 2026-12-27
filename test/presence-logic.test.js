@@ -20,6 +20,9 @@ test('daily first, 21 and 22, late join, departure and votes',()=>{
  ['Disponible','online','not_observed','observed'],['Absent','not_observed','online','observed'],['Disponible','not_observed','not_observed','not_observed'],['Incertain','not_observed','not_observed','not_observed'],['Sans réponse','unmapped','unmapped','unmapped']]);
  assert.equal(r.rows[0].dayFirst,at-36000000);
  assert.equal(r.rows[1].firstOperation,at+20*60000);
+ assert.equal(r.rows[0].observedMinutes,19);
+ assert.equal(r.rows[1].observedMinutes,40);
+ assert.equal(r.rows[4].observedMinutes,null);
 });
 test('stale, invalid, duplicate, gap, cancelled and unmapped',()=>{
  let state=blank(day);

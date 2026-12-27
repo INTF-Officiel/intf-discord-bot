@@ -25,7 +25,7 @@ async function mapVersion(mapping){
 const status={online:'🟢 Présent',not_observed:'⚪ Non vu',unknown:'❔ Inconnu',unmapped:'🔗 Non lié'};
 const time=at=>Number.isFinite(at)?new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(at):'—';
 function safeVote(v){return ['Disponible','Absent','Incertain','Sans réponse'].includes(v)?v:'Sans réponse';}
-export function renderReport(result,phase){
+function legacyReport(result,phase){
  const header='**INTF — Pointage réel du '+result.day.split('-').reverse().join('/')+'** '+(phase==='end'?'(22h)':'(21h)');
  const lines=[header,'Heure de Paris. Votes conservés. Une présence non observée n’est pas une preuve d’absence.',`Échantillons : 21h ${time(result.startSample)}${phase==='end'?' | 22h '+time(result.endSample):''}`,...phase==='end'?[result.complete?'Couverture de 21h à 22h disponible.':'Couverture incomplète : aucune absence déduite des interruptions.']:[],''];
  for(const row of result.rows){
@@ -43,6 +43,72 @@ export function renderReport(result,phase){
  if(chunk)chunks.push(chunk);
  return chunks;
 }
+const unitLabels={ALPHA:'ALPHA — Les Gardiens',BRAVO:'BRAVO — Les Loups',U0:'U0 — Unité Zéro',GM:'GM — Game Masters',OTHER:'Autres'};
+const voteIcons={Disponible:'🟢',Absent:'🔴',Incertain:'🟠'};
+const cleanName=v=>String(v||'').replace(/[\r\n\t]+/g,' ').replace(/[@`*_~|<>\\]/g,'').trim().slice(0,80);
+function groupOf(row){
+ const units=Array.isArray(row.units)?row.units:[row.unit];
+ return ['ALPHA','BRAVO','U0','GM'].find(u=>units.includes(u))||'OTHER';
+}
+function observation(row,phase){
+ if(phase==='start')return {
+  online:['✅','En jeu'],not_observed:['⚪','Non observé'],unknown:['❔','Non déterminé'],unmapped:['🔗','Non lié']
+ }[row.start]||['❔','Non déterminé'];
+ return {
+  observed:['✅','Observé'],not_observed:['⚪','Non observé'],unknown:['❔','Non déterminé'],unmapped:['🔗','Non lié']
+ }[row.attendance]||['❔','Non déterminé'];
+}
+function memberLine(row,phase){
+ const [icon,state]=observation(row,phase),name=cleanName(row.name)||`<@${row.id}>`;
+ const vote=safeVote(row.vote);
+ let line=`${icon} **${name}** — ${state} · ${voteIcons[vote]} ${vote}`;
+ if(phase==='end'&&row.attendance==='observed'){
+  const duration=Number.isInteger(row.observedMinutes)?(row.observedMinutes>0?`~${row.observedMinutes} min`:'Durée non mesurable'):'Durée indisponible';
+  const movement=[row.start==='online'?'21h ✓':row.start==='not_observed'?'21h non vu':null,row.end==='online'?'22h ✓':row.end==='not_observed'?'22h non vu':null].filter(Boolean).join(' / ');
+  const times=[time(row.firstOperation)!=='—'?'Op. '+time(row.firstOperation):null,time(row.dayFirst)!=='—'?'Jour '+time(row.dayFirst):null].filter(Boolean);
+  line+='\n↳ '+[duration,...times,movement].filter(Boolean).join(' · ');
+ }else if(phase==='start'&&row.start==='online'&&Number.isFinite(row.dayFirst))line+='\n↳ 1re observation du jour : '+time(row.dayFirst);
+ return line;
+}
+// One compact embed per page. Only explicit voters enter the published roster.
+export function renderReport(result,phase){
+ const rows=result.rows.filter(row=>DISCORD.test(row.id)&&Object.hasOwn(voteIcons,row.vote));
+ const nonvoters=result.rows.length-rows.length;
+ const counts={seen:0,notSeen:0,unknown:0,unmapped:0};
+ for(const row of rows){
+  const k=phase==='start'?row.start:row.attendance;
+  counts[k==='online'||k==='observed'?'seen':k==='not_observed'?'notSeen':k==='unmapped'?'unmapped':'unknown']++;
+ }
+ const title=phase==='end'?'INTF • BILAN DE PRÉSENCE':'INTF • POINTAGE OPÉRATIONNEL';
+ const date=result.day.split('-').reverse().join('/');
+ const sample=phase==='end'?`21h : ${time(result.startSample)} · 22h : ${time(result.endSample)}`:`Relevé : ${time(result.startSample)}`;
+ const description=`**${date}  |  ${phase==='end'?'22h00 — Bilan':'21h00 — Début'}**\n${sample} (Paris)`;
+ const summary={name:'Effectifs ayant voté',value:`✅ **${counts.seen}** ${phase==='end'?'observés':'en jeu'}    ⚪ **${counts.notSeen}** non observés\n❔ **${counts.unknown}** indéterminés    🔗 **${counts.unmapped}** non liés\n**${rows.length}** votants${nonvoters?' · '+nonvoters+' sans vote (non affichés)':''}`,inline:false};
+ const note='Non observé ≠ absent.'+(phase==='end'?(result.complete?' Couverture disponible.':' Couverture incomplète.')+' Durées estimées sur relevés.':'');
+ const groups=[];
+ for(const [unit,label] of Object.entries(unitLabels)){
+  const members=rows.filter(row=>groupOf(row)===unit).sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,'fr',{numeric:true}));
+  if(!members.length)continue;
+  const lines=members.map(row=>memberLine(row,phase));
+  let part='',index=0;
+  const flush=()=>{if(part){groups.push({name:label+(index++?' (suite)':'')+' • '+members.length+' votant(s)',value:part,inline:false});part='';}};
+  for(const line of lines){if(part.length+line.length+1>1000)flush();part+=(part?'\n':'')+line;}
+  flush();
+ }
+ if(!groups.length)groups.push({name:'Personnel',value:'Aucun vote enregistré.',inline:false});
+ const embeds=[];
+ let fields=[summary],length=title.length+description.length+note.length+summary.name.length+summary.value.length;
+ for(const field of groups){
+  const size=field.name.length+field.value.length;
+  if(fields.length>=24||length+size>5600){
+   embeds.push({title,description,color:phase==='end'?0x668A73:0xD5B36C,fields,footer:{text:'INTF • '+note}});
+   fields=[];length=title.length+description.length+note.length;
+  }
+  fields.push(field);length+=size;
+ }
+ embeds.push({title,description,color:phase==='end'?0x668A73:0xD5B36C,fields,footer:{text:'INTF • '+note}});
+ return embeds.map((embed,i)=>({...embed,title:embed.title+(embeds.length>1?` · ${i+1}/${embeds.length}`:'')}));
+}
 async function discord(env,path,method='GET',body){
  const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
  if(!r.ok){const e=new Error('Discord '+r.status);e.status=r.status;throw e;}
@@ -56,15 +122,18 @@ async function privateChannel(env,channel){
 async function publish(env,storage,channel,result,phase){
  if(!channel||!env.DISCORD_TOKEN)return;
  const key=PREFIX+'posted:'+result.day+':'+phase;
- const p=await storage.get(key)||{channel,ids:[]};
+ const p=await storage.get(key)||{channel,ids:[],format:'embed-v2'};
  if(p.channel!==channel||p.done)return;
  if(!await privateChannel(env,channel)){console.warn('INTF présence : salon non privé ou invalide');return;}
- const chunks=renderReport(result,phase);
+ // Finish rare interrupted legacy publications in their original format.
+ const legacy=!p.format&&p.ids.length>0;
+ if(!legacy)p.format='embed-v2';
+ const chunks=legacy?legacyReport(result,phase):renderReport(result,phase);
  for(let i=0;i<chunks.length;i++){
   if(p.ids[i])continue;
   // Discord enforces the deterministic nonce during short retry windows.
   const nonce='pr'+result.day.replaceAll('-','')+(phase==='end'?'e':'s')+i;
-  const m=await discord(env,'/channels/'+channel+'/messages','POST',{content:chunks[i],allowed_mentions:{parse:[]},nonce,enforce_nonce:true});
+  const m=await discord(env,'/channels/'+channel+'/messages','POST',{...(legacy?{content:chunks[i]}:{embeds:[chunks[i]]}),allowed_mentions:{parse:[]},nonce,enforce_nonce:true});
   p.ids[i]=m.id;await storage.put(key,p);
  }
  p.done=true;await storage.put(key,p);
@@ -139,7 +208,11 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
    saved=report(updated,operation,mapping,phase==='start'?Math.min(now,end-1):now);
    if(saved)await storage.put(reportKey,saved);
   }
-  if(saved&&channel)await (deps.publish||publish)(env,storage,channel,saved,phase);
+  if(saved&&channel){
+   const roster=new Map(op.final.map(m=>[String(m.id),m]));
+   const enriched={...saved,rows:saved.rows.map(row=>({...row,name:row.name??roster.get(row.id)?.name,unit:row.unit??roster.get(row.id)?.unit,units:row.units??roster.get(row.id)?.units}))};
+   await (deps.publish||publish)(env,storage,channel,enriched,phase);
+  }
   else if(saved)console.warn('INTF présence : PRESENCE_REPORT_CHANNEL manquant ou invalide');
  }
  return {status:snapshot?.ok?'sampled':'unavailable'};

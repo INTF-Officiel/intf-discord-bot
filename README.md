@@ -3,7 +3,7 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-1.1.0-gold)
+![Version](https://img.shields.io/badge/BOT-1.2.0-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V1.1-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
@@ -11,8 +11,13 @@
 ![Hosting](https://img.shields.io/badge/HOSTING-24%2F7-blue)
 ![Security](https://img.shields.io/badge/AUTH-CENTRALIZED_SSO-green)
 
-**Documentation actualisée — 23 décembre 2026**
+**Documentation actualisée — 27 décembre 2026**
 
+
+## V1.2.0 — Mise à jour du 27/12/2026
+
+**Bot uniquement :** aucun changement dans RH, COMMAND ou les autres Workers.
+Voir [MAJ-V1.2.0.md](MAJ-V1.2.0.md) pour le déploiement, les nouveaux seuils et les commandes de secours.
 
 ## Écosystème INTF — référentiel commun
 
@@ -21,7 +26,7 @@
 | Module | Version documentée | Accès | Fonction / validation |
 |---|---|---|---|
 | COMMAND | V1.1 | https://command.intf-rp-officiel.com/ | SSO, Tactical Map ; validation globale |
-| Discord Bot | 1.1.0 | — | Correctifs du 23/12 ; validation des statistiques et présences |
+| Discord Bot | 1.2.0 | — | Présences, recrutement, security ; validation Discord requise |
 | RH | V1.3.4 | https://rh.intf-rp-officiel.com/ | Version affichée dans le code RH ; UUID et distinctions |
 | Academy | V0.7.7g (référence) | https://academy.intf-rp-officiel.com/ | Dernière version documentée ; version déployée à confirmer |
 | Management U0 | Non confirmée | https://management.intf-rp-officiel.com/ | Instruction |

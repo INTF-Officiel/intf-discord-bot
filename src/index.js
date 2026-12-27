@@ -1,3 +1,4 @@
+import { recruitDecision, recruitAnnounce, resetRecruitment, registerRecruitmentRetry, recruitmentInteraction } from "./recruitment.js";
 import { presenceTick } from "./presence.js";
 import { mediaFilterEvent, mediaFilterCleanup } from "./media-filter.js";
 import { distinctionsTick } from "./distinctions.js";
@@ -257,6 +258,9 @@ export class DiscordBot extends DurableObject {
 
   async tiktokAuth(request){return tiktokAuth(request,this.env,this.ctx.storage);}
   async securityCenter(actor,input){return securityCenter(this.env,this.ctx.storage,actor,input);}
+  async recruitDecision(actor,input){return recruitDecision(this.env,this.ctx.storage,actor,input);}
+  async recruitAnnounce(actor,member){return recruitAnnounce(this.env,this.ctx.storage,actor,member);}
+  async rhResetRecruit(actor,member,inv){return resetRecruitment(this.env,this.ctx.storage,actor,member,inv);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async statisticsTick(){
     if(this.statisticsRunning)return;
@@ -484,6 +488,7 @@ export class DiscordBot extends DurableObject {
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
     try { await registerSecurityTest(this.env,this.ctx.storage); } catch(e) { console.error("INTF SECURITY TEST",e.message); }
+    try { await registerRecruitmentRetry(this.env,this.ctx.storage); } catch(e) { console.error("INTF RECRUIT RETRY",e.message); }
     await this.recruitPortal();
     if (!this.operationsRunning) {
       this.operationsRunning = true;
@@ -511,6 +516,7 @@ export class DiscordBot extends DurableObject {
     await this.connect();
     if (!this.birthdayRunning) { this.birthdayRunning=true; try { await registerBirthdays(this.env,this.ctx.storage); await birthdayTick(this.env,this.ctx.storage); if(Date.now()>=(this.birthdayPortalNext||0)){this.birthdayPortalNext=Date.now()+300000;try{await birthdayPortal(this.env,this.ctx.storage);}catch(e){console.error("INTF portail anniversaire",e.message);}} } catch(e) { console.error("INTF anniversaires",e.message); } finally { this.birthdayRunning=false; } }
     try { await registerSecurityTest(this.env,this.ctx.storage); } catch(e) { console.error("INTF SECURITY TEST",e.message); }
+    try { await registerRecruitmentRetry(this.env,this.ctx.storage); } catch(e) { console.error("INTF RECRUIT RETRY",e.message); }
     await this.recruitPortal();
   }
 
@@ -791,7 +797,7 @@ if (t === "GUILD_MEMBER_REMOVE") {
     if (t === "INTERACTION_CREATE") {
       if (d.type === 3 && /^intf14:/.test(d.data?.custom_id || "")) {
         await handleVote(this.env, this.ctx.storage, d);
-      } else if (!await securityInteraction(this.env,this.ctx.storage,d) && !await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
+      } else if (!await recruitmentInteraction(this.env,this.ctx.storage,d) && !await securityInteraction(this.env,this.ctx.storage,d) && !await handleBirthday(this.env,this.ctx.storage,d) && !await this.cqbInteraction(d) && !await handleTickets(this.env, this.ctx.storage, d) && !await handleTraining(this.env, this.ctx.storage, d)) await handleVote(this.env, this.ctx.storage, d);
     }
 
     if (op === 0) {
@@ -1063,7 +1069,7 @@ export default {
       return Response.json(await bot.recruitStatus(),{headers:{'Cache-Control':'no-store'}});
     }
     return new Response(
-      "INTF — Bot Discord V1.11.2 actif. " +
+      "INTF — Bot Discord V1.2.0 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {
@@ -1085,36 +1091,7 @@ export class ManagementAPI extends WorkerEntrypoint {
   // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
   async rhResetRecruit(actor,member){
     const inv=await this.rhRoleInventory(actor);
-    if(!/^\d{17,20}$/.test(member)||member===actor||member===inv.ownerId)throw Error('Membre protégé');
-    const headers={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};
-    const url=API+'/guilds/'+GUILD_ID+'/members/'+member;
-    const r=await fetch(url,{headers});if(!r.ok)throw Error('Discord '+r.status);const m=await r.json();
-    const recruit='1338530901566427217';
-    const remove=['1545044324998185030','1338480305916350464','1549402263934476318','1338770019798089749','1397543024627683328'];
-    if(m.user.bot||(!m.roles.includes(remove[0])&&!m.roles.includes(recruit)))throw Error('Réinitialisation réservée aux U0 et recrues');
-    const protectedRoles=inv.roles.filter(x=>m.roles.includes(x.id)&&!x.managed&&!remove.includes(x.id)&&x.id!==recruit&&(!x.assignable||(BigInt(x.permissions||'0')&8n)!==0n));
-    if(protectedRoles.length||m.roles.some(x=>['1392437558067073075','1374287046054772827','1338461395443908711','1357259886110572564','1357259820423450694'].includes(x)))throw Error('Membre protégé');
-    const roles=[...new Set([...m.roles.filter(x=>!remove.includes(x)),recruit])];
-    if([...remove.filter(x=>m.roles.includes(x)),...(!m.roles.includes(recruit)?[recruit]:[])].some(id=>!inv.roles.some(x=>x.id===id&&x.assignable)))throw Error('Hiérarchie Discord incompatible');
-    // Find only acceptance announcements authored by this bot for this member.
-    const channel=API+'/channels/1338479509145391105/messages';
-    const selfResponse=await fetch(API+'/users/@me',{headers});
-    if(!selfResponse.ok)throw Error('Identification bot Discord '+selfResponse.status);
-    const self=await selfResponse.json();
-    const expected='✅ <@'+member+'>, candidature acceptée ! Bienvenue parmi nous au sein de l’International Nations Task Force. Tu intègres officiellement l’Unité Zéro. 🫡';
-    const matches=[];let before='';let complete=false;
-    for(let page=0;page<20;page++){
-      const history=await fetch(channel+'?limit=100'+(before?'&before='+before:''),{headers});
-      if(!history.ok)throw Error('Lecture annonces Discord '+history.status);
-      const messages=await history.json();
-      for(const msg of messages)if(msg.author?.id===self.id&&msg.content===expected)matches.push(msg.id);
-      if(messages.length<100){complete=true;break;}
-      before=messages[messages.length-1].id;
-    }
-    if(!complete)throw Error('Historique des annonces trop long : suppression manuelle nécessaire avant réinitialisation');
-    const q=await fetch(url,{method:'PATCH',headers,body:JSON.stringify({roles,nick:null})});if(!q.ok)throw Error('Discord '+q.status+' '+(await q.text()).slice(0,200));const updated=await q.json();if(!updated.roles.includes(recruit)||remove.some(x=>updated.roles.includes(x))||updated.nick!==null)throw Error('Réinitialisation Discord non confirmée');
-    for(const id of matches){const deleted=await fetch(channel+'/'+id,{method:'DELETE',headers});if(!deleted.ok&&deleted.status!==404)throw Error('Suppression annonce Discord '+deleted.status+' : relancer la réinitialisation');}
-    return {ok:true,deletedAnnouncements:matches.length};
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).rhResetRecruit(actor,member,inv);
   }
   async recruitNotify(member,id){
     if(!/^\d{17,20}$/.test(member)||!/^[-a-f0-9]{36}$/.test(id))throw Error('Invalid application');
@@ -1123,18 +1100,10 @@ export class ManagementAPI extends WorkerEntrypoint {
     const res=await fetch(API+'/channels/1366693255080706050/messages',{method:'POST',headers,body:JSON.stringify({content:'@here',embeds:[{title:'📋 NOUVELLE CANDIDATURE',description:'Une nouvelle candidature vient d’être déposée.\n\n**Candidat :** <@'+member+'>\n**Statut :** 🟠 En attente de traitement',color:0xe5a000}],components:[{type:1,components:[{type:2,style:5,label:'Traiter la candidature',url:'https://rh.intf-rp-officiel.com/recruit-admin'},{type:2,style:5,label:"INTF COMMAND",url:"https://command.intf-rp-officiel.com/"}]}],allowed_mentions:{parse:['everyone']},nonce:id.replace(/-/g,'').slice(0,25),enforce_nonce:true})});if(!res.ok)throw Error('Notification Discord '+res.status);return {ok:true};
   }
   async recruitDecision(actor,input){
-    const req=async(path,method='GET',body)=>{const r=await fetch(API+path,{method,headers:{Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('Discord '+r.status);return r.status===204?null:r.json();};
-    const root='/guilds/'+GUILD_ID+'/members/';const a=await req(root+actor);
-    if(!['692422381385416775','340891176578187265'].includes(actor)&&!a.roles.some(x=>['1357259820423450694','1357259886110572564','1338461395443908711'].includes(x)))throw Error('Recruitment denied');
-    const {member,action,nick,unit,reason}=input;if(!/^\d{17,20}$/.test(member)||member===actor)throw Error('Invalid candidate');const m=await req(root+member);
-    if(m.user.bot||!m.roles.includes('1338530901566427217')||m.roles.some(x=>['1545044324998185030','1392437558067073075','1374287046054772827','1338461395443908711','1357259820423450694','1357259886110572564'].includes(x)))throw Error('Not an eligible recruit');
-    if(action==='reject'){if(!reason||reason.length>1000)throw Error('Reason required');try{const dm=await req('/users/@me/channels','POST',{recipient_id:member});await req('/channels/'+dm.id+'/messages','POST',{content:'Candidature INTF refusée : '+reason,allowed_mentions:{parse:[]}});}catch(e){console.warn('Recruit DM unavailable');}await req(root+member,'DELETE');return {ok:true};}
-    if(action!=='accept'||!['ALPHA','BRAVO'].includes(unit)||typeof nick!=='string'||nick.length>32||!/^U0 \| .+ (?:[1-9]|[12][0-9]|30)U0$/.test(nick))throw Error('Invalid integration');
-    const roles=[...new Set([...m.roles.filter(x=>!['1338530901566427217','1338480305916350464','1549402263934476318'].includes(x)),'1545044324998185030','1338770019798089749',unit==='ALPHA'?'1338480305916350464':'1549402263934476318'])];
-    await req(root+member,'PATCH',{roles,nick});return {ok:true};
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitDecision(actor,input);
   }
   async recruitAnnounce(actor,member){
-    const h={Authorization:'Bot '+this.env.DISCORD_TOKEN,'Content-Type':'application/json'};const a=await fetch(API+'/guilds/'+GUILD_ID+'/members/'+actor,{headers:h});if(!a.ok)throw Error('Access denied');const x=await a.json();if(!['692422381385416775','340891176578187265'].includes(actor)&&!x.roles.some(r=>['1357259820423450694','1357259886110572564','1338461395443908711'].includes(r)))throw Error('Access denied');if(!/^\d{17,20}$/.test(member))throw Error('Invalid member');const r=await fetch(API+'/channels/1338479509145391105/messages',{method:'POST',headers:h,body:JSON.stringify({content:'✅ <@'+member+'>, candidature acceptée ! Bienvenue parmi nous au sein de l’International Nations Task Force. Tu intègres officiellement l’Unité Zéro. 🫡',allowed_mentions:{parse:[],users:[member]},nonce:'rec'+member,enforce_nonce:true})});if(!r.ok)throw Error('Announcement '+r.status);return {ok:true};
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).recruitAnnounce(actor,member);
   }
   async rhRoleInventory(actor) {
     if (!['692422381385416775','340891176578187265'].includes(actor)) throw Error('RH access denied');

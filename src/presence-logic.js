@@ -54,7 +54,14 @@ export function report(state,operation,mapping,now){
  return {day:state.day,startSample:a?.at??null,endSample:b?.at??null,complete:!!complete,rows:operation.members.map(v=>{
  const id=String(v.id),g=mapping[id],valid=typeof g==='string'&&reverse.get(g.toLowerCase())===id;
  const first=during.find(s=>s.ids.includes(id))?.at??null;
- return {id,vote:v.vote,dayFirst:valid?state.firstDaily[id]??null:null,firstOperation:valid?first:null,
+ // Only count adjacent observations with a small gap and presence at both ends.
+ // This is an estimate within the operation window, not precise session duration.
+ let observedMs=0;
+ if(valid)for(let i=1;i<during.length;i++){
+  const prev=during[i-1],next=during[i],gap=next.at-prev.at;
+  if(gap>0&&gap<=GAP&&prev.ids.includes(id)&&next.ids.includes(id))observedMs+=gap;
+ }
+ return {id,name:v.name,unit:v.unit,units:v.units,vote:v.vote,observedMinutes:valid?Math.floor(observedMs/MINUTE):null,dayFirst:valid?state.firstDaily[id]??null:null,firstOperation:valid?first:null,
  start:valid?status(a,id):'unmapped',end:valid?status(b,id):'unmapped',
  attendance:!valid?'unmapped':first!==null||a?.ids.includes(id)||b?.ids.includes(id)?'observed':complete?'not_observed':'unknown'};
  })};

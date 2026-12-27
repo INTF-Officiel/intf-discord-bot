@@ -25,3 +25,6 @@ Le module reste désactivé tant que PRESENCE_MODE n'est pas active. Les votes e
 node --test test/*.test.js
 9 tests : heures Paris été/hiver, fréquence, rapprochement, sorties, lacunes, annulation et votes figés, données anciennes, publication refusée dans salon public et déduplication.
 Compilation Wrangler dry-run sans déploiement. Liaison réelle, CPU à la minute, permissions du salon et correspondance RH restent à valider avant activation. 
+
+## Actualisation V1.2.0
+Les nouveaux rapports Discord utilisent des embeds regroupés par unité (ALPHA, BRAVO, U0, GM). Seuls les membres ayant voté sont listés ; les autres sont comptés sans afficher leur nom. Les durées sont des estimations fondées sur deux observations consécutives, pas un temps de session exact. Les bilans déjà envoyés ne sont pas modifiés. Le contrôle de confidentialité reste actif.
