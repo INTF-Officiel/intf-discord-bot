@@ -27,7 +27,7 @@ const time=at=>Number.isFinite(at)?new Intl.DateTimeFormat('fr-FR',{timeZone:'Eu
 function safeVote(v){return ['Disponible','Absent','Incertain','Sans réponse'].includes(v)?v:'Sans réponse';}
 function legacyReport(result,phase){
  const header='**INTF — Pointage réel du '+result.day.split('-').reverse().join('/')+'** '+(phase==='end'?'(22h)':'(21h)');
- const lines=[header,'Heure de Paris. Votes conservés. Une présence non observée n’est pas une preuve d’absence.',`Échantillons : 21h ${time(result.startSample)}${phase==='end'?' | 22h '+time(result.endSample):''}`,...phase==='end'?[result.complete?'Couverture de 21h à 22h disponible.':'Couverture incomplète : aucune absence déduite des interruptions.']:[],''];
+ const lines=[header,'Heure de Paris. Votes conservés. Une présence non observée n’est pas une preuve d’absence.',`Échantillons : 21h ${time(result.startSample)}${phase==='end'?' | 22h '+time(result.endSample):''}`,...phase==='end'?[result.complete?'Couverture de 21h à 22h disponible.':'Couverture incomplète : aucune absence déduite des interruptions.']:[],...(result.partial?['Source Kova partielle : joueurs non visibles indéterminés.']:[]),''];
  for(const row of result.rows){
   if(!DISCORD.test(row.id))continue;
   const a=status[row.start]||status.unknown,b=status[row.end]||status.unknown;
@@ -84,7 +84,7 @@ export function renderReport(result,phase){
  const sample=phase==='end'?`21h : ${time(result.startSample)} · 22h : ${time(result.endSample)}`:`Relevé : ${time(result.startSample)}`;
  const description=`**${date}  |  ${phase==='end'?'22h00 — Bilan':'21h00 — Début'}**\n${sample} (Paris)`;
  const summary={name:'Effectifs ayant voté',value:`✅ **${counts.seen}** ${phase==='end'?'observés':'en jeu'}    ⚪ **${counts.notSeen}** non observés\n❔ **${counts.unknown}** indéterminés    🔗 **${counts.unmapped}** non liés\n**${rows.length}** votants${nonvoters?' · '+nonvoters+' sans vote (non affichés)':''}`,inline:false};
- const note='Non observé ≠ absent.'+(phase==='end'?(result.complete?' Couverture disponible.':' Couverture incomplète.')+' Durées estimées sur relevés.':'');
+ const note='Non observé ≠ absent.'+(result.partial?' Source Kova partielle : les joueurs non visibles restent indéterminés.':'')+(phase==='end'?(result.complete?' Couverture disponible.':' Couverture incomplète.')+' Durées estimées sur relevés.':'');
  const groups=[];
  for(const [unit,label] of Object.entries(unitLabels)){
   const members=rows.filter(row=>groupOf(row)===unit).sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,'fr',{numeric:true}));
@@ -174,7 +174,7 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
  let state=await storage.get(key);
  if(!state||state.version!==version)state={...blank(day),version};
  let snapshot;
- try{snapshot=await env.INTF_PRESENCE.snapshot();}catch{snapshot=null;console.warn('INTF présence : snapshot_rpc_failed');}
+ try{snapshot=await env.INTF_PRESENCE.snapshot({acceptPartial:true});}catch{snapshot=null;console.warn('INTF présence : snapshot_rpc_failed');}
  if(snapshot&&!snapshot.ok)console.warn('INTF présence : snapshot_unavailable',String(snapshot.stage||'unknown').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80));
  const sampledAt=deps.clock?deps.clock():Date.now();
  const updated=capture(state,snapshot,mapping,sampledAt);
@@ -184,7 +184,10 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
  if(updated!==state){
   const known=new Set(Object.values(mapping));
   const matched=snapshot.gameIds.filter(id=>known.has(String(id).toLowerCase())).length;
-  console.info('INTF présence : snapshot_ok',JSON.stringify({players:snapshot.players,matched,unmatched:snapshot.players-matched}));
+  const diagnostic=snapshot.coverage==='partial'
+   ?{source:'kova_staff',coverage:'partial',observedPlayers:snapshot.players,matched,unmatched:snapshot.players-matched}
+   :{players:snapshot.players,matched,unmatched:snapshot.players-matched};
+  console.info('INTF présence : snapshot_ok',JSON.stringify(diagnostic));
  }else if(snapshot?.ok){
   console.warn('INTF présence : snapshot_not_accepted');
  }else if(!snapshot){

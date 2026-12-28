@@ -26,6 +26,11 @@ function resolved(mapping){
 export function blank(day){return {day,lastAt:null,firstDaily:{},lastDaily:{},samples:[]};}
 export function capture(state,snapshot,mapping,now){
  if(!snapshot?.ok||!Array.isArray(snapshot.gameIds)||!Number.isInteger(snapshot.players)||snapshot.players!==snapshot.gameIds.length)return state;
+ // Existing providers omit coverage; they use the original verified full-roster contract.
+ // An explicitly partial source can prove a positive observation, never a negative one.
+ if(snapshot.coverage!==undefined&&!['full','partial'].includes(snapshot.coverage))return state;
+ if(snapshot.source==='kova_staff'&&snapshot.coverage!=='partial')return state;
+ const partial=snapshot.coverage==='partial';
  const at=Date.parse(snapshot.updated);
  if(!Number.isFinite(at)||at<now-GAP||at>now+5000||at<= (state.lastAt??-Infinity)||parisParts(at).day!==state.day)return state;
  const ids=[...new Set(snapshot.gameIds.map(g=>String(g).toLowerCase()))];
@@ -34,7 +39,7 @@ export function capture(state,snapshot,mapping,now){
  const next={...state,lastAt:at,firstDaily:{...state.firstDaily},lastDaily:{...state.lastDaily},samples:[...state.samples]};
  for(const id of known){if(!Object.hasOwn(next.firstDaily,id))next.firstDaily[id]=at;next.lastDaily[id]=at;}
  const start=localHour(state.day,21),end=localHour(state.day,22);
- if(at>=start-GAP&&at<=end+GAP)next.samples.push({at,ids:known});
+ if(at>=start-GAP&&at<=end+GAP)next.samples.push({at,ids:known,...(partial?{partial:true}:{})});
  return next;
 }
 function near(samples,time){
@@ -48,10 +53,11 @@ export function report(state,operation,mapping,now){
  if(now<start)return null;
  const a=near(state.samples,start),b=now>=end?near(state.samples,end):null;
  const during=state.samples.filter(s=>s.at>=start&&s.at<=end);
- const complete=now>=end+GAP&&a&&b&&during.length>0&&during[0].at-start<=GAP&&end-during.at(-1).at<=GAP&&during.every((s,i)=>!i||s.at-during[i-1].at<=GAP);
+ const partial=!!(a?.partial||b?.partial||during.some(s=>s.partial));
+ const complete=!partial&&now>=end+GAP&&a&&b&&during.length>0&&during[0].at-start<=GAP&&end-during.at(-1).at<=GAP&&during.every((s,i)=>!i||s.at-during[i-1].at<=GAP);
  const reverse=resolved(mapping);
- const status=(snap,id)=>snap?snap.ids.includes(id)?'online':'not_observed':'unknown';
- return {day:state.day,startSample:a?.at??null,endSample:b?.at??null,complete:!!complete,rows:operation.members.map(v=>{
+ const status=(snap,id)=>snap?snap.ids.includes(id)?'online':snap.partial?'unknown':'not_observed':'unknown';
+ return {day:state.day,startSample:a?.at??null,endSample:b?.at??null,complete:!!complete,partial,rows:operation.members.map(v=>{
  const id=String(v.id),g=mapping[id],valid=typeof g==='string'&&reverse.get(g.toLowerCase())===id;
  const first=during.find(s=>s.ids.includes(id))?.at??null;
  // Only count adjacent observations with a small gap and presence at both ends.

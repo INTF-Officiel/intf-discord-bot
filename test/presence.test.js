@@ -91,3 +91,25 @@ test('large roster stays within Discord embed limits and every voter appears exa
  for(const e of out){assert.ok(e.fields.length<=25);assert.ok(e.fields.every(f=>f.value.length<=1024&&f.name.length<=256));assert.ok(e.title.length+e.description.length+e.footer.text.length+e.fields.reduce((n,f)=>n+f.name.length+f.value.length,0)<=6000);}
  assert.equal(out.flatMap(e=>e.fields).flatMap(f=>f.value.match(/\*\*Opérateur /g)||[]).length,500);
 });
+
+test('Kova RPC opt-in, RH UUID matching, partial report, aggregate diagnostics only',async()=>{
+ const f=fixture();
+ f.env.INTF_RH_DISTINCTIONS={async presenceMapping(){return {[a]:x,[b]:y};}};
+ let t=at, visible=[x];
+ f.env.INTF_PRESENCE.snapshot=async(options)=>{
+  assert.deepEqual(options,{acceptPartial:true});
+  return {ok:true,source:'kova_staff',coverage:'partial',updated:new Date(t).toISOString(),players:visible.length,gameIds:visible};
+ };
+ const logs=[],original=console.info;console.info=(...args)=>logs.push(args);
+ try{
+  for(let i=0;i<=62;i++){t=at+i*60000;visible=i<20?[x]:[];await presenceTick(f.env,f.storage,t,{clock:()=>t});}
+ }finally{console.info=original;}
+ const start=f.storage.get('presence:v1:report:'+day+':start');
+ const end=f.storage.get('presence:v1:report:'+day+':end');
+ assert.equal(start.rows[0].start,'online');assert.equal(start.rows[1].start,'unknown');
+ assert.equal(end.rows[0].attendance,'observed');assert.equal(end.rows[0].end,'unknown');
+ assert.equal(end.rows[1].attendance,'unknown');assert.equal(end.complete,false);assert.equal(end.partial,true);
+ assert.ok(JSON.stringify(renderReport(end,'end')).includes('Source Kova partielle'));
+ assert.deepEqual(JSON.parse(logs[1][1]),{source:'kova_staff',coverage:'partial',observedPlayers:1,matched:1,unmatched:0});
+ assert.ok(!JSON.stringify(logs).includes(x));assert.ok(!JSON.stringify(logs).includes(y));
+});

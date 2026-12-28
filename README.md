@@ -3,7 +3,7 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-1.2.1-gold)
+![Version](https://img.shields.io/badge/BOT-1.2.2-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V1.1-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
@@ -26,14 +26,14 @@ Voir [MAJ-V1.2.0.md](MAJ-V1.2.0.md) pour le déploiement, les nouveaux seuils et
 | Module | Version documentée | Accès | Fonction / validation |
 |---|---|---|---|
 | COMMAND | V1.1 | https://command.intf-rp-officiel.com/ | SSO, Tactical Map ; validation globale |
-| Discord Bot | 1.2.1 | — | Présences, recrutement, security ; validation Discord requise |
+| Discord Bot | 1.2.2 | — | Présences, recrutement, security ; validation Discord requise |
 | RH | V1.3.4 | https://rh.intf-rp-officiel.com/ | Version affichée dans le code RH ; UUID et distinctions |
 | Academy | V0.7.7g (référence) | https://academy.intf-rp-officiel.com/ | Dernière version documentée ; version déployée à confirmer |
 | Management U0 | Non confirmée | https://management.intf-rp-officiel.com/ | Instruction |
 | Rapports | Non confirmée | https://rapports.intf-rp-officiel.com/ | Registre opérationnel |
 | Operations | V1.0 | https://operations.intf-rp-officiel.com/ | Publication de bout en bout à vérifier |
 | Tactical Map | V1.4.3 | https://map.intf-rp-officiel.com/ | Correctifs GM et sauvegarde ; tests requis |
-| Presence | V0.2 (référence) | — | Activation RPC effective à confirmer |
+| Presence | V0.3 | — | Activation RPC effective à confirmer |
 | Website | Non confirmée | https://www.intf-rp-officiel.com/ | Synchronisation publique à vérifier |
 
 ```mermaid
@@ -62,7 +62,7 @@ Les flèches représentent les intégrations documentées ou prévues, pas une p
 
 ### Déploiement coordonné et contrôles
 
-Déployer les fournisseurs RPC avant leurs consommateurs : RH et Presence avant le bot, bot avant Operations et COMMAND (SecurityAPI), Tactical Map avant COMMAND. Les dépendances réciproques existantes doivent rester configurées. Conserver les secrets, migrations, bases et bindings ; inscrire les variables et bindings non secrets dans Wrangler pour éviter leur disparition lors des déploiements GitHub. Vérifier Ready, les logs et un parcours fonctionnel réel. Ne jamais publier les UUID Arma, tokens ou données RH privées.
+En règle générale, déployer les fournisseurs RPC avant leurs consommateurs : RH et Presence avant le bot, bot avant Operations et COMMAND (SecurityAPI), Tactical Map avant COMMAND. Exception pour cette migration Kova : déployer le bot V1.2.2 rétrocompatible avant Presence V0.3. Les dépendances réciproques existantes doivent rester configurées. Conserver les secrets, migrations, bases et bindings ; inscrire les variables et bindings non secrets dans Wrangler pour éviter leur disparition lors des déploiements GitHub. Vérifier Ready, les logs et un parcours fonctionnel réel. Ne jamais publier les UUID Arma, tokens ou données RH privées.
 
 Points ouverts communs : statistiques mensuelles dans #stat-serveur, pointage avec identité RH liée, activation réelle de PresenceAPI, publication des briefs sur le site, sauvegarde GM de la carte, limitation Spotify HTTP 429. Les tests de production restent nécessaires.
 
@@ -279,7 +279,7 @@ Le module web [INTF Operations](https://operations.intf-rp-officiel.com/) est in
 
 **Statut : 🟠 Intégré au code, validation en production en attente.**
 
-Le suivi des connexions est distinct des votes Discord. Le bot interroge le service `intf-presence-test` via `PresenceAPI.snapshot()` et rapproche les identifiants des membres avec les UUID Arma renseignés dans RH.
+Le suivi des connexions est distinct des votes Discord. Le bot interroge le service `intf-presence-test` via `PresenceAPI.snapshot({acceptPartial:true})` et rapproche les identifiants des membres avec les UUID Arma renseignés dans RH.
 
 - Échantillonnage via les cycles du bot ; pointages de référence à 21h00 et 22h00, heure de Paris.
 - Fenêtre de publication et de rattrapage jusqu’à 22h10.
@@ -288,6 +288,8 @@ Le suivi des connexions est distinct des votes Discord. Le bot interroge le serv
 - Une absence d’observation ne prouve pas une absence en jeu ; les votes restent inchangés.
 - Correspondances récupérées via `INTF_RH_DISTINCTIONS.presenceMapping()` ; `PRESENCE_ID_MAP` constitue une configuration manuelle lorsque la liaison RH n’est pas utilisée.
 - UUID à renseigner dans les fiches RH, sans publication sur le site ni dans les annonces publiques.
+
+Depuis V1.2.2, Presence V0.3 fournit les observations de `KovaAdminTools_Staff.json`. Cette source est **partielle** : seuls les UID de session visibles sont rapprochés avec RH. Les joueurs non visibles restent indéterminés, même avec des relevés réguliers. Le format historique Server Admin Tools est toujours accepté. Voir `PRESENCE-SETUP.md` pour le déploiement et les contrôles.
 
 Le dernier avertissement « configuration inactive ou invalide » a été observé après disparition des variables et bindings lors du déploiement GitHub. La configuration permanente ci-dessous doit être déployée puis testée avec au moins une identité liée.
 
@@ -1089,3 +1091,10 @@ Chaque cycle accepté (au maximum une fois par minute) journalise `mapping_ok` (
 
 ## V1.2.1 — Compatibilité RH V1.3.5
 Ajout des RPC privés recruitInspect (lecture état candidature) et recruitCorrect (correction U0 par responsables RH uniquement, avec vérification de l’ancienne identité et reprise idempotente). Aucun binding ni migration à modifier.
+
+## V1.2.2 — Migration KovaAdminTools
+
+- Lecture privée des UUID Kova via PresenceAPI, sans nouveau secret dans le bot.
+- Couverture partielle du staff : aucune absence déduite des joueurs non visibles.
+- Conservation du rapprochement RH, des horaires, des votes, des embeds privés et des protections existantes.
+- Déploiement recommandé : bot V1.2.2, puis Presence V0.3. Tests serveur réels requis.

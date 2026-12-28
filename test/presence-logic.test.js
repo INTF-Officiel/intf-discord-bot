@@ -37,3 +37,28 @@ test('stale, invalid, duplicate, gap, cancelled and unmapped',()=>{
  assert.equal(report(state,{...op,final:false},map,at+3690000),null);
  assert.equal(report(state,op,{a:'x',b:'x'},at+3690000).rows[0].attendance,'unmapped');
 });
+
+test('Kova partial observations keep unseen and departed players unknown, even with full temporal coverage',()=>{
+ let state=blank(day);
+ for(let i=0;i<=60;i++){
+  const t=at+i*60000;
+  state=capture(state,{...s(t,i<20?['x']:['y']),source:'kova_staff',coverage:'partial'},map,t);
+ }
+ const r=report(state,op,map,at+3690000);
+ assert.equal(r.partial,true);assert.equal(r.complete,false);
+ assert.deepEqual(r.rows.map(x=>[x.start,x.end,x.attendance]),[
+  ['online','unknown','observed'],['unknown','online','observed'],['unknown','unknown','unknown'],['unknown','unknown','unknown'],['unmapped','unmapped','unmapped']
+ ]);
+ assert.equal(r.rows[0].observedMinutes,19);assert.equal(r.rows[1].observedMinutes,40);
+});
+test('mixed legacy and Kova observations preserve history but never infer complete coverage',()=>{
+ let state=blank(day);
+ for(let i=0;i<=60;i++){
+  const t=at+i*60000;
+  state=capture(state,{...s(t,['x']),...(i>=30?{source:'kova_staff',coverage:'partial'}:{})},map,t);
+ }
+ const r=report(state,op,map,at+3690000);
+ assert.equal(r.partial,true);assert.equal(r.complete,false);
+ assert.equal(r.rows[1].start,'not_observed');assert.equal(r.rows[1].end,'unknown');assert.equal(r.rows[1].attendance,'unknown');
+ assert.equal(capture(state,{...s(at+60*60000+1000,[]),source:'kova_staff',coverage:'full'},map,at+60*60000+1000),state);
+});

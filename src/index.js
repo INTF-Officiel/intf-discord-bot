@@ -1072,7 +1072,7 @@ export default {
       return Response.json(await bot.recruitStatus(),{headers:{'Cache-Control':'no-store'}});
     }
     return new Response(
-      "INTF — Bot Discord V1.2.1 actif. " +
+      "INTF — Bot Discord V1.2.2 actif. " +
       "Systèmes d'arrivée et de départ opérationnels.",
       {
         headers: {

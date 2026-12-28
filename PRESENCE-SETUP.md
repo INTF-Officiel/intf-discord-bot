@@ -1,30 +1,27 @@
-# INTF — Présences serveur / votes d'opérations (pilote)
-Ce ZIP part de la dernière archive corrigée du bot disponible le 21/12/2026.
-Il conserve les modules, les votes, les messages d'opérations, les configurations et les migrations existantes. Aucune réinitialisation de Durable Object. Aucun secret inclus.
+# INTF — Présences serveur / votes d'opérations — V1.2.2
 
-## Étape 1 : déposer le code, sans activer la collecte
-Remplacer les fichiers du dépôt GitHub intf-discord-bot avec ceux de ce ZIP, selon la procédure habituelle. Le nom et le wrangler.toml du bot sont inchangés. Vérifier que le déploiement est Ready et que ses bindings existants (dont INTF_RH_DISTINCTIONS s'il était présent) restent en place. Ne rien modifier dans le Worker intf-presence-test à cette étape.
-Le module reste désactivé tant que PRESENCE_MODE n'est pas active. Les votes et publications ordinaires continuent.
+Migration de Server Admin Tools vers KovaAdminTools. Tous les autres modules du bot V1.2.1, bindings, migrations, secrets et données restent inchangés.
 
-## Étape 2 : à faire après validation d'un vrai joueur (ne pas activer avant)
-1. Vérifier que le fichier GTX fournit une identité persistante (pas un numéro de session), que le compteur concorde, et tester connexion, déconnexion, reconnexion. Le pilote V0.2 accepte seulement des clés UUID confirmées. Si le format est différent, corriger la lecture avant d'activer. L'endpoint HTTP /check ne divulgue pas d'identité.
-2. Sur le Worker intf-discord-bot, Settings > Bindings, ajouter un service binding **INTF_PRESENCE** vers **intf-presence-test**, entrypoint **PresenceAPI** (pas default). Conserver tous les bindings existants. Ne pas recopier le mot de passe SFTP ni TEST_TOKEN dans le bot.
-3. Relier les identités persistantes Arma aux IDs Discord avec une correspondance vérifiée (contrôle RH, pas de correspondance approximative par pseudo). En attendant une intégration RH validée, le secret **PRESENCE_ID_MAP** contient du JSON : {"123456789012345678":"12345678-0000-0000-0000-123456789abc"} (valeurs fictives ; ne pas utiliser). Les doublons et valeurs invalides désactivent la collecte ; les personnes non liées sont "Non lié", jamais "Absent". Ne pas mettre les identités dans GitHub ou le chat public.
-4. Si et seulement si les UUID ont été validés : dans le Worker presence, variable **ROSTER_MODE** = confirmed_uuid_keys. Dans le bot, **PRESENCE_MODE** = active. Cette activation lance les lectures à la minute via le cron déjà existant, sans nouveau cron ni VPS. Surveiller les limites de l'offre Cloudflare avant activation générale (1 440 lectures/jour, limite CPU notamment).
-5. Pour publier les résultats dans Discord, choisir un salon réservé à l'encadrement. Vérifier les accès des rôles et les permissions du bot, puis définir **PRESENCE_REPORT_CHANNEL** à son ID. Sans cette variable, les résultats restent dans le stockage privé du bot ; ne rien publier. Le bot refuse un salon sans interdiction explicite de lecture pour @everyone. Aucun ping automatique ni sanction.
+## Déploiement
+
+1. Déployer le bot V1.2.2 dans le dépôt GitHub existant. Il accepte toujours l'ancien service et demande explicitement la prise en charge d'une source partielle.
+2. Déployer ensuite le Worker `intf-presence-test` V0.3, dans son propre dépôt. Son fichier Wrangler configure la source `KovaAdminTools/KovaAdminTools_Staff.json`. Vérifier le chemin SFTP exact dans le dossier GTX et les secrets SFTP existants ; le bot ne possède pas ces secrets.
+3. Ne rien réinitialiser dans les Durable Objects. Conserver le cron à la minute et les bindings : `INTF_PRESENCE` vers `intf-presence-test` / `PresenceAPI` et `INTF_RH_DISTINCTIONS` vers `intf-rh` / `DistinctionsAPI`.
+4. Conserver `PRESENCE_MODE=active` et `PRESENCE_REPORT_CHANNEL=1579829545823895732` pour poursuivre le pointage existant. Pour suspendre temporairement la collecte, passer `PRESENCE_MODE=disabled` ; actualiser également Wrangler pour éviter une réactivation au déploiement.
+5. Vérifier le diagnostic du Worker Presence (`POST /check`, protégé par `TEST_TOKEN`) puis connexion/déconnexion/reconnexion d'un GM dont l'UUID RH est lié, et d'un joueur non-staff. Vérifier la fraîcheur du fichier après plus de 2 minutes de connexion continue et les logs du bot. Si le départ n'est pas répercuté, désactiver la collecte jusqu'à correction.
 
 ## Fonctionnement
-- Toutes les minutes, lecture de la liste de joueurs, première et dernière présence observées de la journée pour les identités liées (heure de Paris). Un passage entre deux lectures peut échapper au système.
-- Opération confirmée et votes figés uniquement : comparaison du pointage autour de 21h et de 22h avec les votes du jour. Les messages sont générés vers 21h02/22h02 afin de tolérer la fréquence d'actualisation du fichier ; heure réelle de l'échantillon indiquée.
-- À 22h : indique aussi les présences malgré vote absent, sans réponse, incertain ou disponible ; détection des joueurs vus à un pointage mais pas à l'autre ; première présence observée pendant la fenêtre.
-- Si l'opération est annulée, pas de bilan. Données périmées, lacunes, connexion incertaine, identifiant non lié : non déterminé, jamais une absence certaine. Les votes d'origine ne changent pas.
-- Données privées de suivi quotidien : 7 jours ; bilans : 35 jours. Pas de journal brut SFTP, pas de sauvegarde des UUID de jeu dans les bilans. Garder les membres informés du suivi et limiter le salon aux personnes chargées des présences.
-- Pour interrompre la collecte, retirer PRESENCE_MODE ou le mettre à disabled. La publication s'arrête avec la collecte. Les rapports existants restent en place ; le stockage est purgé périodiquement quand le module fonctionne.
 
-## Validation hors production
-node --test test/*.test.js
-9 tests : heures Paris été/hiver, fréquence, rapprochement, sorties, lacunes, annulation et votes figés, données anciennes, publication refusée dans salon public et déduplication.
-Compilation Wrangler dry-run sans déploiement. Liaison réelle, CPU à la minute, permissions du salon et correspondance RH restent à valider avant activation. 
+- Le service Presence transmet uniquement les UUID permanents `entries[].uid` avec numéro de session entier positif, via RPC privé. Le bot les associe aux IDs Discord via les correspondances RH existantes, jamais via le pseudo. En absence de binding RH, `PRESENCE_ID_MAP` reste disponible comme configuration manuelle privée.
+- Le fichier Kova Staff est considéré **partiel** : les UUID visibles peuvent établir une observation positive, mais les personnes non visibles restent **indéterminées**, pas hors ligne. Le champ `observedPlayers` dans les logs n'est pas le total du serveur.
+- Les relevés anciens, contradictoires ou indisponibles ne constituent pas une présence valide. Le rapprochement RH et les horaires 21h/22h (Paris) restent inchangés.
+- Les rapports Discord sont publiés uniquement si l'opération est confirmée avec ses votes figés. Annulation = pas de bilan. Rattrapage jusqu'à 22h10. Embeds classés ALPHA, BRAVO, U0, GM ; seuls les votants sont affichés, les autres sont comptés sans afficher leur nom. Les durées sont des estimations fondées sur deux observations consécutives.
+- Les rapports indiquent si une source partielle est utilisée. Les joueurs non visibles ne sont pas déclarés déconnectés, même avec 60 relevés successifs. Le statut « Non lié » est réservé aux identités non associées à RH.
+- Le salon doit être explicitement privé ; aucun ping ni UUID public. Données quotidiennes conservées 7 jours et bilans 35 jours. Votes inchangés. Aucun mécanisme de sanction automatique.
+- Si l'ancien Server Admin Tools est conservé, son format de roster complet reste pris en charge en restaurant le chemin et le mode `confirmed_uuid_keys` dans Presence.
 
-## Actualisation V1.2.0
-Les nouveaux rapports Discord utilisent des embeds regroupés par unité (ALPHA, BRAVO, U0, GM). Seuls les membres ayant voté sont listés ; les autres sont comptés sans afficher leur nom. Les durées sont des estimations fondées sur deux observations consécutives, pas un temps de session exact. Les bilans déjà envoyés ne sont pas modifiés. Le contrôle de confidentialité reste actif.
+## Validation
+
+`npm test` : 32 tests locaux (dont les tests recrutement, sécurité et présence précédents, les relevés Kova partiels et le rapprochement RH). Le déploiement Cloudflare, la lecture SFTP réelle, le rafraîchissement du Staff JSON et la visibilité des non-staff doivent être vérifiés sur le serveur.
+
+Voir également le README du Worker Presence V0.3 pour la procédure de diagnostic et le chemin complet présumé.
