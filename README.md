@@ -3,7 +3,7 @@
 ### INTERNATIONAL NATIONS TASK FORCE
 **AUTOMATED MILITARY MANAGEMENT & COMMUNICATION SYSTEM**
 
-![Version](https://img.shields.io/badge/BOT-1.2.2-gold)
+![Version](https://img.shields.io/badge/BOT-1.2.3-gold)
 ![Command](https://img.shields.io/badge/COMMAND-V1.1-gold)
 ![Status](https://img.shields.io/badge/STATUS-BETA_VALIDATION-orange)
 ![Discord](https://img.shields.io/badge/Discord-Bot-5865F2)
@@ -26,7 +26,7 @@ Voir [MAJ-V1.2.0.md](MAJ-V1.2.0.md) pour le déploiement, les nouveaux seuils et
 | Module | Version documentée | Accès | Fonction / validation |
 |---|---|---|---|
 | COMMAND | V1.1 | https://command.intf-rp-officiel.com/ | SSO, Tactical Map ; validation globale |
-| Discord Bot | 1.2.2 | — | Présences, recrutement, security ; validation Discord requise |
+| Discord Bot | 1.2.3 | — | Présences, recrutement, security ; validation Discord requise |
 | RH | V1.3.4 | https://rh.intf-rp-officiel.com/ | Version affichée dans le code RH ; UUID et distinctions |
 | Academy | V0.7.7g (référence) | https://academy.intf-rp-officiel.com/ | Dernière version documentée ; version déployée à confirmer |
 | Management U0 | Non confirmée | https://management.intf-rp-officiel.com/ | Instruction |
@@ -247,7 +247,7 @@ Les Game Masters peuvent apparaître dans leur unité respective sans être comp
 - Affichage nominatif des membres incertains.
 - Boutons interactifs.
 - Visuels adaptés au contenu.
-- Confirmation ou annulation selon les disponibilités des Game Masters.
+- Confirmation ou annulation selon la validation individuelle des Game Masters disponibles.
 
 ### Cycle opérationnel
 
@@ -257,8 +257,8 @@ Toutes les heures sont exprimées selon le fuseau Europe/Paris.
 |---|---|
 | Lundi — 08h00–08h10 | Publication des sept sondages puis annonce d’ouverture |
 | 12h00 | Rappel des disponibilités |
-| 17h00 | Rappel aux Game Masters |
-| 18h00 | Confirmation ou annulation de l'opération |
+| 17h00 | Demande personnelle de confirmation dans le salon GM |
+| 18h00 | Annonce de l’opération selon les confirmations GM reçues |
 | 20h30 | Rappel aux participants inscrits |
 | 21h00 | Début prévu et clôture des inscriptions |
 
@@ -1098,3 +1098,13 @@ Ajout des RPC privés recruitInspect (lecture état candidature) et recruitCorre
 - Couverture partielle du staff : aucune absence déduite des joueurs non visibles.
 - Conservation du rapprochement RH, des horaires, des votes, des embeds privés et des protections existantes.
 - Déploiement recommandé : bot V1.2.2, puis Presence V0.3. Tests serveur réels requis.
+
+## V1.2.3 — Confirmation GM à 17h
+
+- Salon GM existant : `1362095294149427301`. Aucun salon créé, aucun changement de permissions ni de configuration Wrangler.
+- Les sondages, rappels, inscriptions et horaires de V1.2.2 restent en place. La demande de 17h remplace l’ancien avertissement automatique d’absence de GM.
+- De 17h à 18h, un message nominatif par GM ayant voté « Disponible » pour le soir concerné ; les nouveaux votants disponibles dans cette fenêtre peuvent aussi recevoir leur demande. Pas de ping du rôle GM.
+- Seul le destinataire, encore GM et ayant voté disponible, peut répondre à son message. Il peut modifier sa réponse avant 18h ; une réponse plus récente prévaut.
+- À 18h, au moins une validation positive confirme l’opération ; aucun oui (absence de vote, refus, silence) annule. Le résultat est enregistré et ne change plus après 18h. Le texte d’annulation précise désormais l’absence de confirmation. Les annonces déjà publiées ne sont pas rejouées.
+- Les demandes sont conservées dans le Durable Object existant et utilisent des nonces Discord déterministes, tout comme l’annonce de 18h. Aucune migration requise. Les boutons tardifs sont refusés par le bot.
+- Déployer le ZIP via la procédure habituelle en conservant secrets et bindings. Vérifier en conditions réelles les permissions du bot dans le salon GM (voir le salon, envoyer des messages) et le parcours de vote avant la première opération.

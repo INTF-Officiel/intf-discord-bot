@@ -2,6 +2,7 @@ import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
 import briefing from "../briefing.png";
 import font from "../BarlowCondensed-Bold.ttf";
+import { GM_CONFIRM_CHANNEL, requestGMConfirmations, parseGMConfirmation, isAuthorizedGM, recordGMConfirmation, confirmationResult } from "./gm-confirmation.js";
 // INTF V1.5.7 — briefing immersif.
 const GUILD = '1338461153847672856';
 const CHANNEL = '1338477741812486186';
@@ -40,7 +41,7 @@ function discordFetch(url,options){
 }
 async function api(env,path,method='GET',body){const r=await discordFetch(API+path,{method,headers:{Authorization:`Bot ${env.DISCORD_TOKEN}`,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){const e=Error(`Opérations Discord ${r.status} ${method} ${path}: ${(await r.text()).slice(0,250)}`);e.status=r.status;throw e;}return r.status===204?null:r.json();}
 const msgPath=`/channels/${CHANNEL}/messages`;
-async function post(env,content,users=[],roles=[]){return api(env,`/channels/${ANNOUNCEMENTS}/messages`,'POST',{content,allowed_mentions:{parse:[],users,roles}});}
+async function post(env,content,users=[],roles=[],nonce){return api(env,`/channels/${ANNOUNCEMENTS}/messages`,'POST',{content,allowed_mentions:{parse:[],users,roles},...(nonce?{nonce,enforce_nonce:true}:{})});}
 async function fetchRoster(env){let after='0',out=[];for(;;){const page=await api(env,`/guilds/${GUILD}/members?limit=1000&after=${after}`);out.push(...page.filter(m=>!m.user.bot));if(page.length<1000)return out;after=page.at(-1).user.id;}}
 let rosterCache=null, rosterUntil=0, rosterPending=null;
 const liveMembers=new Map();
@@ -133,6 +134,24 @@ async function callback(i,body){
   if(deadline-Date.now()>200)await new Promise(resolve=>setTimeout(resolve,100));
  }
 }
+export async function handleGMConfirmation(env,storage,i){
+ const request=parseGMConfirmation(i);
+ const now=local();
+ if(!isAuthorizedGM(i,request)){
+  await callback(i,{type:4,data:{content:"Seul le GM mentionné ayant voté disponible peut répondre.",flags:64}});return;
+ }
+ if(now.day!==request.day||now.minute<1020||now.minute>=1080){
+  await callback(i,{type:4,data:{content:"Confirmation clôturée. La réponse doit être donnée entre 17h et 18h.",flags:64}});return;
+ }
+ // Acquittement immédiat : le verrou du jour peut être occupé par un rendu.
+ await callback(i,{type:5,data:{flags:64}});
+ let result;
+ try{result=await locked(request.day,()=>recordGMConfirmation(storage,i,request,local()));}
+ catch(e){console.error('Confirmation GM :',e.message);result='error';}
+ const messages={yes:"✅ Ta confirmation est enregistrée. L’annonce officielle sera publiée à 18h00.",no:"❌ Ton refus est enregistré. L’annonce officielle sera publiée à 18h00.",unauthorized:"Tu n’es pas autorisé à répondre à cette confirmation.",closed:"La confirmation est clôturée.",'not-available':"Tu dois avoir voté Disponible pour ce soir.",superseded:"Une réponse plus récente est déjà enregistrée.",error:"Impossible d’enregistrer ta réponse. Réessaie avant 18h00."};
+ const r=await fetch(`${API}/webhooks/${i.application_id}/${i.token}/messages/@original`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:messages[result],allowed_mentions:{parse:[]}})});
+ if(!r.ok)console.error('Confirmation GM : retour privé Discord',r.status);
+}
 export async function handleVote(env,storage,i){
  const match=/^intf14:(\d{4}-\d{2}-\d{2}):([012])$/.exec(i.data?.custom_id||'');
  if(i.type!==3||!match||i.guild_id!==GUILD||i.channel_id!==CHANNEL)return;
@@ -161,9 +180,16 @@ export async function operationsTick(env,storage){const {day,minute}=local();con
 // V1.5.5 : rappel prioritaire, aucune réinitialisation des votes.
 if(minute>=720&&minute<1080&&!await storage.get('weekly-reminder:'+day)){await post(env,`<@&${INTF}>\n\n📢 **RAPPEL — DISPONIBILITÉS OPÉRATIONNELLES**\n\nMerci à l’ensemble du personnel de renseigner ses disponibilités dans le salon <#${CHANNEL}>.\n\nVotre participation aux votes est essentielle pour organiser les opérations et anticiper les effectifs.\n\n**Merci de voter, même en cas d’indisponibilité.**\n\n🎖️ *État-major de l’INTF*`,[],[INTF]);await storage.put('weekly-reminder:'+day,true);}
 
-await locked(day,async()=>{const o=await storage.get('op14:'+day);if(!o?.message)return;try{await checkMessage(env,o.message);}catch(e){if(e.status!==404)throw e;delete o.message;await storage.put('op14:'+day,o);if(minute<1260)await create14(env,storage,day,o);else return;}let s;const get=async()=>s??=await snapshot(env,storage,day);if(minute>=1020&&minute<1080&&!o.reminded){if(!(await get()).some(m=>inUnit(m,'GM')&&m.vote==='Disponible'))await post(env,`<@&${ROLES.GM}> Aucun GM disponible pour ce soir.`,[],[ROLES.GM]);o.reminded=true;await storage.put('op14:'+day,o);}
-if(minute>=1080&&minute<1260&&o.status!=='cancelled'){const yes=(await get()).some(m=>inUnit(m,'GM')&&m.vote==='Disponible');const status=yes?'confirmed':'cancelled';if(o.status!==status){o.status=status;o.announced=false;await storage.put('op14:'+day,o);}}
-if(o.status&&!o.announced){await refresh(env,storage,day,o,await get());await post(env,`<@&${INTF}> ${o.status==='confirmed'?'🟢 Opération confirmée — 21h00':'🔴 Opération annulée : aucun GM disponible. Aucune absence comptabilisée.'} — ${dateLabel(day)}`,[],[INTF]);o.announced=true;await storage.put('op14:'+day,o);}
+await locked(day,async()=>{const o=await storage.get('op14:'+day);if(!o?.message)return;try{await checkMessage(env,o.message);}catch(e){if(e.status!==404)throw e;delete o.message;await storage.put('op14:'+day,o);if(minute<1260)await create14(env,storage,day,o);else return;}let s;const get=async()=>s??=await snapshot(env,storage,day);if(minute>=1020&&minute<1080&&!o.gmDecision&&!o.announced&&!o.final&&o.status!=='cancelled'){
+ await requestGMConfirmations(storage,day,await get(),body=>api(env,`/channels/${GM_CONFIRM_CHANNEL}/messages`,'POST',body),()=>{const t=local();return t.day===day&&t.minute>=1020&&t.minute<1080;});
+}
+// Une fois arrêté à 18h, le résultat ne dépend plus des changements de disponibilité.
+// Les annonces déjà envoyées avant le déploiement ne sont jamais republiées.
+if(minute>=1080&&minute<1260&&!o.gmDecision&&!o.announced&&!o.final&&o.status!=='cancelled'){
+ o.gmDecision=await confirmationResult(storage,day);
+ o.status=o.gmDecision;o.announced=false;await storage.put('op14:'+day,o);
+}
+if(o.status&&!o.announced){await refresh(env,storage,day,o,await get());await post(env,`<@&${INTF}> ${o.status==='confirmed'?'🟢 Opération confirmée — 21h00':'🔴 Opération annulée : aucun GM n’a confirmé l’opération. Aucune absence comptabilisée.'} — ${dateLabel(day)}`,[],[INTF],`op18-${day}`);o.announced=true;await storage.put('op14:'+day,o);}
 if(o.status==='confirmed'&&minute>=1230&&minute<1260&&!o.lastReminder){const ids=(await get()).filter(m=>m.vote==='Disponible').map(m=>m.id);for(let i=0;i<ids.length;i+=50){const g=ids.slice(i,i+50);await post(env,`⏰ Opération à 21h00 : ${g.map(id=>`<@${id}>`).join(' ')}`,g);}o.lastReminder=true;await storage.put('op14:'+day,o);}
 if(minute>=1260&&!o.final&&o.status!=='cancelled'){o.status=o.status||'cancelled';o.final=await get();await storage.put('op14:'+day,o);await refresh(env,storage,day,o,o.final);}});
 // Publication hebdomadaire prioritaire : lundi 08h00–08h10, heure de Paris.
