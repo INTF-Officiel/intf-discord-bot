@@ -265,6 +265,14 @@ export class DiscordBot extends DurableObject {
   async recruitCorrect(actor,input){return recruitCorrect(this.env,this.ctx.storage,actor,input);}
   async recruitResetPending(actor,member){return recruitResetPending(this.env,this.ctx.storage,actor,member);}
   async rhResetRecruit(actor,member,inv){return resetRecruitment(this.env,this.ctx.storage,actor,member,inv);}
+  async rhDisciplineRead(id){
+    const mode=['active','test'].includes(this.env.DISCIPLINE_MODE)?this.env.DISCIPLINE_MODE:'disabled';
+    const prefix='discipline:v1:'+(mode==='test'?'test':'active')+':';
+    const states=await this.ctx.storage.list({prefix:prefix+'member:'});
+    const members=[...states].map(([key,state])=>({id:key.slice((prefix+'member:').length),state,events:[]}));
+    if(id){const events=await this.ctx.storage.list({prefix:prefix+'event:'});const member=members.find(x=>x.id===id);if(member)member.events=[...events.values()].filter(e=>e.id===id).sort((a,b)=>b.day.localeCompare(a.day));return {mode,members:member?[member]:[]};}
+    return {mode,members};
+  }
   async disciplineHistory(id){return disciplineHistory(this.ctx.storage,id);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async statisticsTick(){
@@ -1099,6 +1107,11 @@ export default {
   }
 };
 export class ManagementAPI extends WorkerEntrypoint {
+  async rhDisciplineRead(actor,id=''){
+    await this.rhRoleInventory(actor);
+    if(id&&!/^\d{17,20}$/.test(id))throw Error('Invalid member');
+    return this.env.DISCORD_BOT.get(this.env.DISCORD_BOT.idFromName('INTF')).rhDisciplineRead(id);
+  }
   // RH V0.4.2 — private, read-only role inventory; no Discord mutations.
   async rhResetRecruit(actor,member){
     const inv=await this.rhRoleInventory(actor);
