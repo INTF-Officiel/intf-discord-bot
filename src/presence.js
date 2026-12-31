@@ -61,7 +61,7 @@ function observation(row,phase){
 function memberLine(row,phase){
  const [icon,state]=observation(row,phase),name=cleanName(row.name)||`<@${row.id}>`;
  const vote=safeVote(row.vote);
- let line=`${icon} **${name}** — ${state} · ${voteIcons[vote]} ${vote}`;
+ let line=`${icon} **${name}** — ${state} · ${voteIcons[vote]} ${vote}${row.withdrawalAuthorized?" · Désistement autorisé": ""}`;
  if(phase==='end'&&row.attendance==='observed'){
   const duration=Number.isInteger(row.observedMinutes)?(row.observedMinutes>0?`~${row.observedMinutes} min`:'Durée non mesurable'):'Durée indisponible';
   const movement=[row.start==='online'?'21h ✓':row.start==='not_observed'?'21h non vu':null,row.end==='online'?'22h ✓':row.end==='not_observed'?'22h non vu':null].filter(Boolean).join(' / ');
@@ -213,7 +213,7 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
   }
   if(saved&&channel){
    const roster=new Map(op.final.map(m=>[String(m.id),m]));
-   const enriched={...saved,rows:saved.rows.map(row=>({...row,name:row.name??roster.get(row.id)?.name,unit:row.unit??roster.get(row.id)?.unit,units:row.units??roster.get(row.id)?.units}))};
+   const enriched={...saved,rows:saved.rows.map(row=>({...row,name:row.name??roster.get(row.id)?.name,unit:row.unit??roster.get(row.id)?.unit,units:row.units??roster.get(row.id)?.units,vote:roster.get(row.id)?.vote??row.vote,withdrawalAuthorized:!!roster.get(row.id)?.withdrawalAuthorized}))};
    await (deps.publish||publish)(env,storage,channel,enriched,phase);
   }
   else if(saved)console.warn('INTF présence : PRESENCE_REPORT_CHANNEL manquant ou invalide');

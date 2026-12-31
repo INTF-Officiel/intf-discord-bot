@@ -7,7 +7,7 @@ import { registerBirthdays, handleBirthday, birthdayTick, birthdayPortal } from 
 import { mediaTick, tiktokAuth } from "./media.js";
 import { ticketsTick, handleTickets } from "./tickets.js";
 import { trainingTick, handleTraining, managementSnapshot, managementEvaluate, managementDossier, managementAdmin } from "./training.js";
-import { operationsTick, statisticsTick, handleVote, handleGMConfirmation, invalidateRoster, operationsRead } from "./operations.js";
+import { operationsTick, statisticsTick, handleVote, handleGMConfirmation, handleWithdrawal, invalidateRoster, operationsRead } from "./operations.js";
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { Resvg } from "@resvg/resvg-wasm";
 import { ensureWasm } from "./render-init.js";
@@ -798,7 +798,9 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if (d.type === 3 && /^intf-gm:/.test(d.data?.custom_id || "")) {
+      if ([3,5].includes(d.type) && /^intf-withdraw:/.test(d.data?.custom_id || "")) {
+        await handleWithdrawal(this.env,this.ctx.storage,d);
+      } else if (d.type === 3 && /^intf-gm:/.test(d.data?.custom_id || "")) {
         await handleGMConfirmation(this.env, this.ctx.storage, d);
       } else if (d.type === 3 && /^intf14:/.test(d.data?.custom_id || "")) {
         await handleVote(this.env, this.ctx.storage, d);

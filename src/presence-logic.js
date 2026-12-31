@@ -67,7 +67,7 @@ export function report(state,operation,mapping,now){
   const prev=during[i-1],next=during[i],gap=next.at-prev.at;
   if(gap>0&&gap<=GAP&&prev.ids.includes(id)&&next.ids.includes(id))observedMs+=gap;
  }
- return {id,name:v.name,unit:v.unit,units:v.units,vote:v.vote,observedMinutes:valid?Math.floor(observedMs/MINUTE):null,dayFirst:valid?state.firstDaily[id]??null:null,firstOperation:valid?first:null,
+ return {id,name:v.name,unit:v.unit,units:v.units,vote:v.vote,withdrawalAuthorized:!!v.withdrawalAuthorized,observedMinutes:valid?Math.floor(observedMs/MINUTE):null,dayFirst:valid?state.firstDaily[id]??null:null,firstOperation:valid?first:null,
  start:valid?status(a,id):'unmapped',end:valid?status(b,id):'unmapped',
  attendance:!valid?'unmapped':first!==null||a?.ids.includes(id)||b?.ids.includes(id)?'observed':complete?'not_observed':'unknown'};
  })};
