@@ -21,6 +21,7 @@ globs = ["**/*.png", "**/*.ttf"]
 fallthrough = true
 
 [vars]
+DISCIPLINE_MODE = "test"
 PRESENCE_MODE = "active"
 PRESENCE_REPORT_CHANNEL = "1579829545823895732"
 

@@ -1,3 +1,4 @@
+import {disciplineInteraction,disciplineHistory} from "./discipline.js";
 import { recruitDecision, recruitAnnounce, recruitInspect, recruitCorrect, recruitResetPending, resetRecruitment, registerRecruitmentRetry, recruitmentInteraction } from "./recruitment.js";
 import { presenceTick } from "./presence.js";
 import { mediaFilterEvent, mediaFilterCleanup } from "./media-filter.js";
@@ -264,6 +265,7 @@ export class DiscordBot extends DurableObject {
   async recruitCorrect(actor,input){return recruitCorrect(this.env,this.ctx.storage,actor,input);}
   async recruitResetPending(actor,member){return recruitResetPending(this.env,this.ctx.storage,actor,member);}
   async rhResetRecruit(actor,member,inv){return resetRecruitment(this.env,this.ctx.storage,actor,member,inv);}
+  async disciplineHistory(id){return disciplineHistory(this.ctx.storage,id);}
   async operationsRead(day){return operationsRead(this.env,this.ctx.storage,day);}
   async statisticsTick(){
     if(this.statisticsRunning)return;
@@ -798,7 +800,9 @@ if (t === "GUILD_MEMBER_REMOVE") {
     }
 
     if (t === "INTERACTION_CREATE") {
-      if ([3,5].includes(d.type) && /^intf-withdraw:/.test(d.data?.custom_id || "")) {
+      if ([3,5].includes(d.type) && /^intf-disc:/.test(d.data?.custom_id || "")) {
+        await disciplineInteraction(this.env,this.ctx.storage,d);
+      } else if ([3,5].includes(d.type) && /^intf-withdraw:/.test(d.data?.custom_id || "")) {
         await handleWithdrawal(this.env,this.ctx.storage,d);
       } else if (d.type === 3 && /^intf-gm:/.test(d.data?.custom_id || "")) {
         await handleGMConfirmation(this.env, this.ctx.storage, d);

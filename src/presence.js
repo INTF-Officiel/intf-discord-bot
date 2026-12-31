@@ -1,3 +1,4 @@
+import {disciplineTick} from './discipline.js';
 import {blank,capture,report,localHour,due,parisParts} from './presence-logic.js';
 const PREFIX='presence:v1:';
 const GUILD='1338461153847672856';
@@ -211,6 +212,7 @@ export async function presenceTick(env,storage,now=Date.now(),deps={}){
    saved=report(updated,operation,mapping,phase==='start'?Math.min(now,end-1):now);
    if(saved)await storage.put(reportKey,saved);
   }
+  if(saved&&phase==='end'&&env.DISCIPLINE_MODE&& !deps.publish)await disciplineTick(env,storage,saved,op);
   if(saved&&channel){
    const roster=new Map(op.final.map(m=>[String(m.id),m]));
    const enriched={...saved,rows:saved.rows.map(row=>({...row,name:row.name??roster.get(row.id)?.name,unit:row.unit??roster.get(row.id)?.unit,units:row.units??roster.get(row.id)?.units,vote:roster.get(row.id)?.vote??row.vote,withdrawalAuthorized:!!roster.get(row.id)?.withdrawalAuthorized}))};
